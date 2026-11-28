@@ -1,11 +1,7 @@
-import type { Metadata } from 'next';
 import LandingPage from '@/features/landing/LandingPage';
-import { LANDING } from '@/features/landing/content';
+import { landingMetadata } from '@/features/landing/metadata';
 
-export const metadata: Metadata = {
-  ...LANDING.en.meta,
-  alternates: { languages: { id: '/', en: '/en/' } },
-};
+export const metadata = landingMetadata('en');
 
 export default function EnglishHome() {
   return <LandingPage locale="en" />;

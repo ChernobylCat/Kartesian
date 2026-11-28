@@ -1,13 +1,8 @@
-'use client';
-import Link from 'next/link';
-import { useT } from '@/i18n/react';
+import type { Metadata } from 'next';
+import NotFoundView from '@/features/landing/NotFoundView';
+
+export const metadata: Metadata = { title: 'Halaman tidak ditemukan · Kartesian' };
 
 export default function NotFound() {
-  const t = useT();
-  return (
-    <main className="loading-screen">
-      <h1>{t('notFound.title')}</h1>
-      <Link href="/">{t('notFound.home')}</Link>
-    </main>
-  );
+  return <NotFoundView />;
 }

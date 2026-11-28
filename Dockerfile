@@ -19,8 +19,11 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
+# The public origin, e.g. https://kartesian.example. With it the landing page gets a canonical
+# link, social preview images and a sitemap; without it they are left out.
+ARG SITE_URL=
 COPY . .
-RUN pnpm run build
+RUN SITE_URL="$SITE_URL" pnpm run build
 
 # ---- Runtime: Node and the static files only ----------------------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime

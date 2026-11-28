@@ -65,6 +65,10 @@ HTTPS sudah otomatis di URL `run.app`. Untuk domain sendiri:
 - [Domain mapping Cloud Run](https://cloud.google.com/run/docs/mapping-custom-domains) adalah cara paling ringkas, tetapi masih preview dan tidak tersedia di semua region.
 - Bila region Anda tidak didukung, pakai Firebase Hosting (rewrite ke layanan Cloud Run) atau global external Application Load Balancer dengan serverless NEG.
 
+## Pratinjau tautan (Open Graph)
+
+Gambar pratinjau saat tautan dibagikan, link canonical, dan `sitemap.xml` butuh URL absolut. Isi `SITE_URL` saat build dengan alamat publik (tanpa garis miring di akhir), misalnya `SITE_URL=https://kartesian.example pnpm run build`. Di Docker, isi nilai bawaan `ARG SITE_URL=` di `Dockerfile`, karena `gcloud run deploy --source` tidak meneruskan build argument. Tanpa `SITE_URL`, halaman tetap jalan, hanya tanpa gambar pratinjau dan sitemap.
+
 ## Hal yang perlu diperhatikan
 
 - **Data terikat ke origin.** IndexedDB dan localStorage terpisah per domain dan port. Pengguna yang sebelumnya memakai Kartesian di alamat lain tidak akan melihat datanya di URL baru. Minta mereka mengunduh _Backup workspace lengkap_ di alamat lama, lalu memulihkannya di alamat baru.
