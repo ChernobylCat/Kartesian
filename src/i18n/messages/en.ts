@@ -233,6 +233,8 @@ export const en: Record<keyof typeof id, string> = {
   'merge.tooMany': 'The result would be {count} documents, above the limit of {max}.',
   'merge.unused': 'Unused columns:',
   'nav.skipToCanvas': 'Skip to canvas',
+  'notFound.body': 'The paper jammed: this page does not exist. Try again from the start.',
+  'notFound.editor': 'Open the editor',
   'notFound.home': 'Open Kartesian',
   'notFound.title': 'Page not found',
   'offline.notReady': 'Offline mode is not ready: {reason}',

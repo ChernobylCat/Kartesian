@@ -229,6 +229,8 @@ export const id = {
   'merge.tooMany': 'Hasilnya {count} dokumen, melebihi batas {max}.',
   'merge.unused': 'Kolom yang tidak dipakai:',
   'nav.skipToCanvas': 'Lewati ke canvas',
+  'notFound.body': 'Kertasnya macet: halaman ini tidak ada. Coba mulai lagi dari awal.',
+  'notFound.editor': 'Buka editor',
   'notFound.home': 'Buka Kartesian',
   'notFound.title': 'Halaman tidak ditemukan',
   'offline.notReady': 'Offline belum siap: {reason}',
