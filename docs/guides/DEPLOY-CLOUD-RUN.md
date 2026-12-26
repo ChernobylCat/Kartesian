@@ -44,7 +44,7 @@ gcloud run deploy kartesian --source . --region asia-southeast2 --allow-unauthen
 - `--min-instances 0` membuat layanan turun ke nol saat sepi, sehingga hanya ditagih ketika ada request. Request pertama setelah sepi terkena cold start. Server ini sangat kecil, tetapi bila jeda itu mengganggu, gunakan `--min-instances 1` (ditagih terus-menerus).
 - Build butuh akses internet: Corepack mengunduh pnpm, pnpm mengunduh dependensi, dan `next build` memeriksa advisory keamanan versi Next.
 
-Setelah selesai, gcloud menampilkan URL `https://kartesian-….run.app`. Landing page ada di `/`, versi English di `/en/`, dan editor di `/editor/`.
+Setelah selesai, gcloud menampilkan URL `https://kartesian-….run.app`. Landing page berbahasa Inggris ada di `/`, versi Indonesia di `/id/`, dan editor di `/editor/`.
 
 ## Uji image secara lokal (opsional, butuh Docker)
 

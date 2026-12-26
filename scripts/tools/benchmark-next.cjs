@@ -119,7 +119,7 @@ const percentile = (values, fraction) => {
       const page = await context.newPage();
       page.on('dialog', (dialog) => dialog.accept());
       const begin = performance.now();
-      await page.goto(`${baseURL}/editor/`);
+      await page.goto(`${baseURL}/editor/?lang=id`);
       await page.locator('.canvas-page').first().waitFor();
       await page.getByText('Tersimpan di perangkat', { exact: true }).waitFor();
       return { context, page, startupMs: performance.now() - begin };

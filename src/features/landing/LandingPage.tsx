@@ -41,7 +41,7 @@ import {
   Shrink,
   Translate,
 } from './icons';
-import type { Locale } from '@/i18n/core';
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/core';
 import '@/styles/landing.css';
 
 const REPOSITORY = 'https://github.com/ChernobylCat/Kartesian';
@@ -59,8 +59,8 @@ const STEP_MODES = ['form', 'fields', 'print'] as const;
 /** Each note's icon also marks its spot on the editor screenshot (left and top, in percent). */
 const EDITOR_NOTES: { icon: Icon; spot: [number, number] }[] = [
   { icon: Ruler, spot: [70, 17.8] },
-  { icon: Move, spot: [60, 42.8] },
-  { icon: Scan, spot: [89, 50.6] },
+  { icon: Move, spot: [60, 39.2] },
+  { icon: Scan, spot: [89, 46.4] },
   { icon: FileCsv, spot: [17.4, 25.1] },
 ];
 const SPEC_ICONS = [Crosshair, Files, Move, Coins, FilePdf, Export, FolderOpen, Scan];
@@ -131,8 +131,8 @@ function Cell({
 
 export default function LandingPage({ locale }: { locale: Locale }) {
   const copy = LANDING[locale];
-  /** The editor opens in the language of the landing page it was reached from. */
-  const editor = `/editor/?lang=${locale}`;
+  /** The Indonesian page opens the editor in Indonesian; the default page keeps a saved choice. */
+  const editor = locale === DEFAULT_LOCALE ? '/editor/' : `/editor/?lang=${locale}`;
   const { features, receipt } = copy;
   const sections = [
     { href: '#how-it-works', text: copy.nav.steps },
@@ -154,7 +154,7 @@ export default function LandingPage({ locale }: { locale: Locale }) {
       </a>
       <header className="lp-nav">
         {/* Plain links: the static export has no RSC payload path for client-side
-            navigation to /en/, so every landing link is a full page load. */}
+            navigation to /id/, so every landing link is a full page load. */}
         <a className="lp-lockup" href={landingPath(locale)} aria-label={copy.home}>
           <Mark />
           <span>KARTESIAN</span>
@@ -231,7 +231,6 @@ export default function LandingPage({ locale }: { locale: Locale }) {
                     <Receipt
                       copy={receipt}
                       locale={locale}
-                      id={`step-${index}`}
                       mode={STEP_MODES[index]!}
                       label={figure}
                     />

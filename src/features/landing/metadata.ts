@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import type { Locale } from '@/i18n/core';
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/core';
 import { LANDING } from './content';
 
 /**
@@ -11,7 +11,15 @@ export const SITE_URL = process.env.SITE_URL?.replace(/\/+$/, '') || undefined;
 /** Browser chrome on phones takes the colour of the paper instead of the editor's blue. */
 export const landingViewport: Viewport = { themeColor: '#f7f6f2' };
 
-export const landingPath = (locale: Locale) => (locale === 'id' ? '/' : '/en/');
+/** The default language lives at the root, the other one in its own folder. */
+export const landingPath = (locale: Locale) => (locale === DEFAULT_LOCALE ? '/' : `/${locale}/`);
+
+/** The same page in every language, for `hreflang`. */
+export const landingLanguages = (origin = '') => ({
+  en: `${origin}${landingPath('en')}`,
+  id: `${origin}${landingPath('id')}`,
+  'x-default': `${origin}/`,
+});
 
 export function landingMetadata(locale: Locale): Metadata {
   const { title, description } = LANDING[locale].meta;
@@ -27,7 +35,7 @@ export function landingMetadata(locale: Locale): Metadata {
     description,
     ...(SITE_URL && { metadataBase: new URL(SITE_URL) }),
     alternates: {
-      languages: { id: '/', en: '/en/' },
+      languages: landingLanguages(),
       ...(SITE_URL && { canonical: path }),
     },
     openGraph: {

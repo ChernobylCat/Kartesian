@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 export const dynamic = 'force-static';
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Kartesian — Editor Koordinat',
+    name: 'Kartesian — Coordinate editor',
     short_name: 'Kartesian',
-    description: 'Editor cetak koordinat dan PDF lokal',
+    description: 'Local coordinate and PDF print editor',
     start_url: '/editor/',
     scope: '/',
     display: 'standalone',

@@ -600,27 +600,18 @@ body:has(.landing) {
 .rc-marks {
   fill: none;
   stroke: var(--red);
-  stroke-width: 0.3;
-}
-.rc-dotted {
-  stroke-width: 0.45;
-  stroke-dasharray: 0.45 1.1;
-  stroke-linecap: round;
-}
-.rc-dot {
-  fill: var(--red);
-  fill-opacity: 0.45;
+  stroke-width: 0.25;
 }
 .rc-title,
 .rc-labels {
   fill: var(--red);
 }
 .rc-title {
-  font: 800 20px var(--font-loud);
-  letter-spacing: 0.3px;
+  font: 400 17px var(--font-display);
+  letter-spacing: -0.5px;
 }
 .rc-labels {
-  font: 500 3.5px var(--font-mono);
+  font: 500 4px var(--font-body);
 }
 .rc-fields rect {
   fill: var(--signal);
@@ -646,7 +637,7 @@ body:has(.landing) {
 .rc-tick {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.1;
+  stroke-width: 1;
 }
 /* On load the black plate prints off register, then steps into place. */
 .lp-try .rc-data > g {
@@ -685,10 +676,11 @@ body:has(.landing) {
   border: 2px solid var(--ink);
   background: var(--panel);
 }
+/* Over the signature line, clear of the QR code. */
 .lp-step-figure .lp-stamp {
   position: absolute;
-  right: 7%;
-  bottom: 9%;
+  right: 21%;
+  bottom: 11%;
   font-size: clamp(24px, 2.4vw, 34px);
 }
 .lp-steps h3 {
@@ -1106,7 +1098,7 @@ body:has(.landing) {
 /* On a phone the hero already shows the whole receipt, so the steps show the part that changes. */
 @media (max-width: 639px) {
   .lp-step-figure {
-    aspect-ratio: 210 / 97;
+    aspect-ratio: 210 / 91;
     overflow: hidden;
   }
   .lp-steps > li:last-child svg.rc {

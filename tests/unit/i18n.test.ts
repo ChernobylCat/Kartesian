@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { id } from '@/i18n/messages/id';
 import { en } from '@/i18n/messages/en';
-import { formatFixed, getLocale, setLocale, t, translate } from '@/i18n/core';
+import {
+  DEFAULT_LOCALE,
+  EARLIER_USE_KEYS,
+  LOCALE_STORAGE_KEY,
+  formatFixed,
+  getLocale,
+  initialLocale,
+  setLocale,
+  t,
+  translate,
+} from '@/i18n/core';
+import { LEGACY_SETTINGS_KEY, LEGACY_THEME_KEY } from '@/infrastructure/serialization/settings';
 import { decodeLegacy } from '@/domain/document/model';
 import { execute } from '@/domain/document/commands';
 import { paperLabel, presetPaper } from '@/domain/document/paper';
@@ -61,11 +72,51 @@ describe('translate', () => {
     expect(formatFixed(20, 1, 'en')).toBe('20.0');
   });
 
-  it('defaults to Indonesian and switches globally', () => {
+  it('switches globally', () => {
     expect(getLocale()).toBe('id');
     expect(t('save.saved')).toBe('Tersimpan di perangkat');
     setLocale('en');
     expect(t('save.saved')).toBe('Saved on this device');
+  });
+});
+
+describe('the first language on a device', () => {
+  const device = (saved: Record<string, string> = {}) => {
+    const values = new Map(Object.entries(saved));
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+    };
+  };
+
+  it('is English, also on the second visit', () => {
+    expect(DEFAULT_LOCALE).toBe('en');
+    const fresh = device();
+    expect(initialLocale('', fresh)).toBe('en');
+    fresh.setItem(LEGACY_THEME_KEY, 'light');
+    expect(initialLocale('', fresh)).toBe('en');
+  });
+
+  it('stays Indonesian where the editor was used before English became the default', () => {
+    expect(EARLIER_USE_KEYS).toEqual([LEGACY_THEME_KEY, LEGACY_SETTINGS_KEY]);
+    for (const key of EARLIER_USE_KEYS)
+      expect(initialLocale('', device({ [key]: 'x' }))).toBe('id');
+  });
+
+  it('follows the link first and the saved choice second', () => {
+    const returning = device({ [LOCALE_STORAGE_KEY]: 'id' });
+    expect(initialLocale('', returning)).toBe('id');
+    expect(initialLocale('?lang=xx', returning)).toBe('id');
+    expect(initialLocale('?lang=en', returning)).toBe('en');
+    expect(returning.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+  });
+
+  it('does not need storage', () => {
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    expect(initialLocale('', { getItem: blocked, setItem: blocked })).toBe('en');
+    expect(initialLocale('?lang=id', { getItem: blocked, setItem: blocked })).toBe('id');
   });
 });
 

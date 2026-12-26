@@ -11,6 +11,7 @@ export type ReceiptCopy = {
   from: string;
   sum: string;
   purpose: string;
+  method: string;
   /** Ways of paying, each with a tick box on the form. */
   ways: [string, string];
   amount: string;
@@ -106,7 +107,7 @@ export const LANDING: Record<Locale, LandingCopy> = {
       features: 'Fitur',
       privacy: 'Privasi',
     },
-    switchLanguage: { href: '/en/', label: 'EN, English', short: 'EN', lang: 'en' },
+    switchLanguage: { href: '/?lang=en', label: 'EN, English', short: 'EN', lang: 'en' },
     openEditor: 'Buka editor',
     hero: {
       label: 'Editor cetak untuk formulir pracetak',
@@ -135,14 +136,15 @@ export const LANDING: Record<Locale, LandingCopy> = {
       reset: 'Ulang',
     },
     receipt: {
-      title: 'KWITANSI',
-      number: 'NO.',
-      from: 'DITERIMA DARI',
-      sum: 'UANG SEJUMLAH',
-      purpose: 'PEMBAYARAN',
-      ways: ['TUNAI', 'TRANSFER'],
-      amount: 'JUMLAH',
-      receiver: 'PENERIMA',
+      title: 'Kwitansi',
+      number: 'No.',
+      from: 'Diterima dari',
+      sum: 'Uang sejumlah',
+      purpose: 'Untuk pembayaran',
+      method: 'Cara bayar',
+      ways: ['Tunai', 'Transfer'],
+      amount: 'Jumlah',
+      receiver: 'Penerima',
       stamp: 'Lunas',
       fields: {
         number: '{{no}}',
@@ -286,7 +288,7 @@ export const LANDING: Record<Locale, LandingCopy> = {
       features: 'Features',
       privacy: 'Privacy',
     },
-    switchLanguage: { href: '/', label: 'ID, Bahasa Indonesia', short: 'ID', lang: 'id' },
+    switchLanguage: { href: '/id/', label: 'ID, Bahasa Indonesia', short: 'ID', lang: 'id' },
     openEditor: 'Open editor',
     hero: {
       label: 'Print editor for pre-printed forms',
@@ -315,14 +317,15 @@ export const LANDING: Record<Locale, LandingCopy> = {
       reset: 'Reset',
     },
     receipt: {
-      title: 'RECEIPT',
-      number: 'NO.',
-      from: 'RECEIVED FROM',
-      sum: 'THE SUM OF',
-      purpose: 'PAYMENT FOR',
-      ways: ['CASH', 'TRANSFER'],
-      amount: 'AMOUNT',
-      receiver: 'RECEIVED BY',
+      title: 'Receipt',
+      number: 'No.',
+      from: 'Received from',
+      sum: 'The sum of',
+      purpose: 'Payment for',
+      method: 'Paid by',
+      ways: ['Cash', 'Transfer'],
+      amount: 'Amount',
+      receiver: 'Received by',
       stamp: 'Paid',
       fields: {
         number: '{{no}}',

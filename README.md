@@ -6,7 +6,7 @@
 
 ![The Kartesian editor with a receipt, millimetre rulers and the properties panel](assets/landing/editor-en-1440.webp)
 
-The interface is available in Indonesian and English. The landing page is at `/` (Indonesian) and `/en/` (English), and the editor is at `/editor/`.
+The interface is available in English and Indonesian. The landing page is at `/` (English) and `/id/` (Indonesian), and the editor is at `/editor/`.
 
 ## Contents
 
@@ -42,7 +42,7 @@ The interface is available in Indonesian and English. The landing page is at `/`
 - **Fit zoom, grid and units.** Fit the page to the width or height, show a 1–10 mm grid with snapping, and show rulers and positions in millimetres, inches or points.
 - **Partial print.** Print or export only some documents, or a page range such as `1-3, 5`.
 - **Several workspaces and templates.** Keep separate workspaces for different forms, switch between them, and save reusable templates.
-- **Bilingual.** Indonesian (default) and English, with an ID/EN switch in the editor.
+- **Bilingual.** English (default) and Indonesian, with an ID/EN switch in the editor.
 
 ## How it works
 
@@ -311,7 +311,7 @@ The root is an array of documents. Each document has a name and ordered pages, a
 ```text
 Kartesian/
 ├── src/
-│   ├── app/                       Routes: landing (/ and /en/), editor, manifest, error pages
+│   ├── app/                       Routes: landing (/ and /id/), editor, manifest, error pages
 │   ├── domain/document/           Schema, JSON codec, commands, geometry, paper sizes, history,
 │   │                              graphics, barcodes and QR, clipboard, units
 │   ├── domain/merge/              CSV parser, placeholder formats, data merge
