@@ -147,7 +147,6 @@ export default function TryReceipt({
         <Receipt
           copy={receipt}
           locale={locale}
-          id="try"
           mode="print"
           label={fill(copy.figure, {
             name: values.name,

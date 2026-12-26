@@ -189,7 +189,7 @@ async function run() {
   }, showcaseDataset);
 
   console.log('📍 Membuka Kartesian di http://localhost:3000/editor/...');
-  await page.goto('http://localhost:3000/editor/', { waitUntil: 'networkidle' });
+  await page.goto('http://localhost:3000/editor/?lang=id', { waitUntil: 'networkidle' });
 
   // Handle StrictMode initial lock recovery if shown
   const retryBtn = page.getByRole('button', { name: 'Coba lagi' });

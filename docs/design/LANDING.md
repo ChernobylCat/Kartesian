@@ -1,6 +1,6 @@
 # Desain landing page
 
-Catatan arah desain landing page (`/` dan `/en/`) dan halaman 404. Baca ini sebelum mengubah
+Catatan arah desain landing page (`/` berbahasa Inggris dan `/id/` berbahasa Indonesia) dan halaman 404. Baca ini sebelum mengubah
 tampilannya supaya keputusan berikutnya tetap konsisten. Versi sebelumnya ("satu proses cetak",
 dengan aset Recraft) ada di riwayat git pada commit `4a544e7`.
 
@@ -24,6 +24,17 @@ tiga langkah, dan tabel fitur.
 
 Ikon mengikuti aturan yang sama. Setiap ikon Phosphor _duotone_ punya dua lapisan; lapisan
 belakangnya dicetak merah dan sedikit meleset, lalu masuk register saat di-hover.
+
+## Kwitansi "Garis"
+
+Kwitansinya sengaja lebih tenang daripada halamannya: tanpa bingkai, satu garis tebal di bawah
+judul, garis tipis di bawah tiap baris, dan ruang kosong. Judulnya Archivo biasa, labelnya Space
+Grotesk dengan huruf kecil. Nominal dicetak paling besar, tanpa kotak.
+
+Dipilih dari tiga varian. Dua lainnya, "Kisi" dan "Blok", hanya ada sebagai draft.
+
+Deteksi kolom otomatis di editor tidak menemukan kolom di PDF kwitansi ini; pada kwitansi
+sebelumnya ada dua. Kolom di langkah 2 dan di tangkapan editor ditempatkan sendiri.
 
 ## Sistem visual
 
@@ -75,6 +86,8 @@ bagian yang berubah, karena hero sudah menampilkan kwitansi utuh.
 - **Gerak** memakai CSS saja, dan tidak berjalan dengan reduced motion.
 - **Judul hero** diukur dengan `cqi`. `hero.line` di `content.ts` adalah lebar baris terpanjang
   dalam em; ukur ulang kalau judulnya diganti.
+- **Posisi di kwitansi** ada di dua tempat: `FIELDS` di `Receipt.tsx` dan `layout()` di
+  `scripts/tools/capture-landing.cjs`. Ubah keduanya, lalu buat ulang gambarnya.
 - **Gambar** dibuat `pnpm run capture:landing` dari hasil build: kwitansi kosong dicetak ke PDF,
   dibuka di editor, lalu difoto untuk ID dan EN. Skrip itu juga membuat gambar pratinjau tautan.
   Posisi penanda ada di `EDITOR_NOTES` dalam persen; periksa lagi kalau tata letak editor berubah.

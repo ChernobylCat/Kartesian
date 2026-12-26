@@ -18,19 +18,24 @@ type Field = keyof ReceiptCopy['fields'];
 
 /** Where each value may go, the baseline it is printed on, and its largest type size. */
 const FIELDS: Record<Field, { box: Box; x: number; y: number; size: number }> = {
-  number: { box: [152, 19, 44, 8.4], x: 154, y: 25.2, size: 4.6 },
-  from: { box: [62, 41, 134, 8.6], x: 64, y: 47.6, size: 4.6 },
-  sum: { box: [62, 56, 134, 13], x: 65, y: 64, size: 3.7 },
-  purpose: { box: [62, 74, 134, 8.6], x: 64, y: 80.6, size: 4.6 },
-  amount: { box: [14, 104, 80, 22], x: 19, y: 118, size: 7.6 },
-  date: { box: [124, 98, 72, 8.6], x: 126, y: 104.6, size: 4.2 },
+  number: { box: [138, 18.6, 58, 8.6], x: 140, y: 25, size: 5 },
+  from: { box: [60, 35, 136, 9.6], x: 62, y: 41.6, size: 5 },
+  sum: { box: [60, 49, 136, 9.6], x: 62, y: 55.4, size: 4.6 },
+  purpose: { box: [60, 63, 136, 9.6], x: 62, y: 69.6, size: 5 },
+  amount: { box: [12, 103, 114, 17], x: 14, y: 116, size: 14 },
+  date: { box: [128, 94, 68, 8.6], x: 130, y: 100, size: 4.6 },
 };
 const FIELD_ORDER = Object.keys(FIELDS) as Field[];
-const QR: Box = [98, 104, 22, 22];
-const BARCODE: Box = [14, 128.4, 80, 9.4];
+/** A long amount in words takes two lines of this size in the same row. */
+const SUM_LINES = { y: 52.6, leading: 5.6, size: 4.2 };
+const QR: Box = [176, 113.6, 20, 20];
+/** Starts left of the margin by its quiet zone, so the first bar lines up with the amount. */
+const BARCODE: Box = [7.9, 124, 70, 10];
 /** Tick boxes for the way of paying; the first one is ticked. */
 const TICKS = [62, 94];
-const TICK_Y = 87;
+const TICK_Y = 79.9;
+/** The hairlines under the four rows. */
+const ROWS = [47, 61, 75, 89];
 
 /** JetBrains Mono advances 0.6 em per character. */
 const ADVANCE = 0.6;
@@ -69,51 +74,48 @@ function RegistrationMarks({ className }: { className: string }) {
   );
 }
 
-function Form({ copy, dots }: { copy: ReceiptCopy; dots: string }) {
+function Form({ copy }: { copy: ReceiptCopy }) {
   return (
     <>
-      <defs>
-        <pattern id={dots} width="1.7" height="1.7" patternUnits="userSpaceOnUse">
-          <circle className="rc-dot" cx="0.85" cy="0.85" r="0.34" />
-        </pattern>
-      </defs>
       <g className="rc-rules">
-        <rect x="7" y="7" width="196" height="134" strokeWidth="1.1" />
-        <path d="M7 34h196" strokeWidth="0.5" />
-        <path className="rc-dotted" d="M152 26.5h44M62 49h134M62 82h134M124 106h72" />
-        {TICKS.map((x) => (
-          <rect key={x} x={x} y={TICK_Y} width="4.6" height="4.6" strokeWidth="0.5" />
+        <path d="M14 33h182" strokeWidth="1.2" />
+        {ROWS.map((y) => (
+          <path key={y} d={`M14 ${y}h182`} />
         ))}
-        <rect x="14" y="104" width="80" height="22" strokeWidth="1.1" />
-        <path d="M138 132h44" strokeWidth="0.35" />
+        {TICKS.map((x) => (
+          <rect key={x} x={x} y={TICK_Y} width="4.4" height="4.4" strokeWidth="0.4" />
+        ))}
+        <path d="M130 128h38" />
       </g>
       <RegistrationMarks className="rc-marks" />
-      <rect x="62" y="56" width="134" height="13" fill={`url(#${dots})`} />
-      <text className="rc-title" x="14" y="28.4">
+      <text className="rc-title" x="13" y="25.4">
         {copy.title}
       </text>
       <g className="rc-labels">
-        <text x="140" y="25.4">
+        <text x="130" y="25">
           {copy.number}
         </text>
-        <text x="14" y="47.6">
+        <text x="14" y="41.4">
           {copy.from}
         </text>
-        <text x="14" y="63.8">
+        <text x="14" y="55.4">
           {copy.sum}
         </text>
-        <text x="14" y="80.6">
+        <text x="14" y="69.4">
           {copy.purpose}
         </text>
+        <text x="14" y="83.4">
+          {copy.method}
+        </text>
         {copy.ways.map((way, index) => (
-          <text key={way} x={TICKS[index]! + 7} y={TICK_Y + 3.6}>
+          <text key={way} x={TICKS[index]! + 7} y="83.4">
             {way}
           </text>
         ))}
-        <text x="14" y="100.8">
+        <text x="14" y="100">
           {copy.amount}
         </text>
-        <text x="160" y="112" textAnchor="middle">
+        <text x="130" y="133.6">
           {copy.receiver}
         </text>
       </g>
@@ -160,12 +162,17 @@ function Data({
       {FIELD_ORDER.map((field) => {
         const { box, x, y, size } = FIELDS[field];
         const value = text(field);
-        const width = box[0] + box[2] - x - 2;
+        const width = box[0] + box[2] - x;
         if (field === 'sum' && value.length * size * ADVANCE > width) {
           const lines = halves(value);
           const longest = lines.reduce((a, b) => (a.length > b.length ? a : b));
           return lines.map((line, index) => (
-            <text key={index} x={x} y={61.4 + index * 5} fontSize={shrink(longest, 3.4, width)}>
+            <text
+              key={index}
+              x={x}
+              y={SUM_LINES.y + index * SUM_LINES.leading}
+              fontSize={shrink(longest, SUM_LINES.size, width)}
+            >
               {line}
             </text>
           ));
@@ -179,7 +186,7 @@ function Data({
       {extras.check && (
         <path
           className="rc-tick"
-          d={`M${TICKS[0]! + 0.9} ${TICK_Y + 2.1}l1.5 1.7 3.2 -4.4`}
+          d={`M${TICKS[0]! + 0.9} ${TICK_Y + 2}l1.4 1.6 3 -4.2`}
           pathLength={1}
         />
       )}
@@ -202,7 +209,6 @@ function Data({
 export default function Receipt({
   copy,
   locale,
-  id,
   mode,
   label,
   row = copy.example,
@@ -211,8 +217,6 @@ export default function Receipt({
 }: {
   copy: ReceiptCopy;
   locale: Locale;
-  /** Prefix for the SVG ids, unique per receipt on the page. */
-  id: string;
   /** The empty form, the form with its fields marked, or the filled form. */
   mode: 'form' | 'fields' | 'print';
   /** Accessible description of the picture. */
@@ -224,7 +228,7 @@ export default function Receipt({
 }) {
   return (
     <svg className="rc" viewBox="0 0 210 148" role="img" aria-label={label}>
-      <Form copy={copy} dots={`${id}-dots`} />
+      <Form copy={copy} />
       {mode === 'fields' && <Fields copy={copy} />}
       {mode === 'print' && (
         <g

@@ -18,7 +18,7 @@ export function useT(): Translate {
   return useCallback((key, params) => translate(locale, key, params), [locale]);
 }
 
-/** Keeps `<html lang>` in step with the active locale (the static HTML says "id"). */
+/** Keeps `<html lang>` in step with the active locale (the static HTML says "en"). */
 export function useDocumentLanguage() {
   const locale = useLocale();
   useEffect(() => {

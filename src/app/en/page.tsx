@@ -1,9 +1,14 @@
-import LandingPage from '@/features/landing/LandingPage';
-import { landingMetadata, landingViewport } from '@/features/landing/metadata';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 
-export const metadata = landingMetadata('en');
-export const viewport = landingViewport;
+export const metadata: Metadata = { title: 'Kartesian' };
 
+/** English lived here until it became the default at `/`; keep old links working. */
 export default function EnglishHome() {
-  return <LandingPage locale="en" />;
+  return (
+    <main className="loading-screen">
+      <meta httpEquiv="refresh" content="0; url=/?lang=en" />
+      <Link href="/?lang=en">Kartesian</Link>
+    </main>
+  );
 }

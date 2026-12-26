@@ -16,6 +16,11 @@ module.exports = defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     viewport: { width: 1440, height: 1000 },
+    // Most specs read Indonesian labels. landing.spec.js covers the English default.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'kartesian_locale', value: 'id' }] }],
+    },
   },
   projects: process.env.PW_BROWSER
     ? [

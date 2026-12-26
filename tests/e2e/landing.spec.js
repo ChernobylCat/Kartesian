@@ -1,50 +1,73 @@
 const { test, expect } = require('@playwright/test');
 const { skipOnboarding } = require('../support/onboarding.cjs');
 
+// A device that has never opened Kartesian, unlike the Indonesian one of the other specs.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test.beforeEach(async ({ page }) => {
   await skipOnboarding(page);
 });
 
-test('Indonesian landing page leads to the Indonesian editor', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Data jatuh tepat di kolomnya.' }),
-  ).toBeVisible();
-  const ctas = page.getByRole('link', { name: 'Buka editor' });
-  await expect(ctas).toHaveCount(3);
-  for (const href of await ctas.evaluateAll((links) =>
-    links.map((link) => link.getAttribute('href')),
-  ))
-    expect(href).toBe('/editor/?lang=id');
-  await ctas.first().click();
-  await expect(page).toHaveURL(/\/editor\/\?lang=id$/);
-  await expect(page.getByText('Tersimpan di perangkat')).toBeVisible();
-});
+const editorLinks = (page, name) =>
+  page
+    .getByRole('link', { name })
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
 
-test('English landing page and editor, with the choice remembered', async ({ page }) => {
+test('the landing page and the editor are in English by default', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'English' }).click();
-  await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Every value lands in its box.' }),
   ).toBeVisible();
+  expect(await editorLinks(page, 'Open editor')).toEqual(Array(3).fill('/editor/'));
   await page.getByRole('link', { name: 'Open editor' }).first().click();
   await expect(page.getByText('Saved on this device')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Document canvas' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('button', { name: 'EN', exact: true, pressed: true })).toBeVisible();
-
-  // Opening the editor without ?lang keeps the saved language.
   await page.goto('/editor/');
   await expect(page.getByText('Saved on this device')).toBeVisible();
+});
 
-  await page.getByRole('button', { name: 'ID', exact: true }).click();
+test('the Indonesian landing page leads to the Indonesian editor, and the choice is kept', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Bahasa Indonesia' }).click();
+  await expect(page).toHaveURL(/\/id\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Data jatuh tepat di kolomnya.' }),
+  ).toBeVisible();
+  expect(await editorLinks(page, 'Buka editor')).toEqual(Array(3).fill('/editor/?lang=id'));
+  await page.getByRole('link', { name: 'Buka editor' }).first().click();
   await expect(page.getByText('Tersimpan di perangkat')).toBeVisible();
+
+  // The English page does not undo it; choosing English there, or in the editor, does.
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Open editor' }).first().click();
+  await expect(page.getByText('Tersimpan di perangkat')).toBeVisible();
+  await page.goto('/id/');
+  await page.getByRole('link', { name: 'English' }).click();
+  await page.getByRole('link', { name: 'Open editor' }).first().click();
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await page.getByRole('button', { name: 'ID', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Canvas dokumen' })).toBeVisible();
   await page.reload();
   await expect(page.getByText('Tersimpan di perangkat')).toBeVisible();
+});
+
+test('a device that used the editor in Indonesian before keeps it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('theme_preference', 'light'));
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Open editor' }).first().click();
+  await expect(page.getByText('Tersimpan di perangkat')).toBeVisible();
+});
+
+test('the old English address leads to the default page', async ({ page }) => {
+  await page.goto('/en/');
+  await expect(page).toHaveURL(/\/\?lang=en$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Every value/);
 });
 
 test('English error messages and number formatting in the editor', async ({ page }) => {
@@ -62,7 +85,7 @@ test('English error messages and number formatting in the editor', async ({ page
 });
 
 test('the example receipt can be filled in, knocked off register and reset', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/id/');
   const example = page.getByRole('group', { name: 'Coba isi kwitansi contoh' });
   const receipt = example.getByRole('img', { name: /Kwitansi contoh/ });
   const codes = receipt.locator('path[transform]');
@@ -94,7 +117,7 @@ test('what is typed before the scripts load ends up on the receipt', async ({ pa
     await held;
     await route.continue();
   });
-  await page.goto('/', { waitUntil: 'commit' });
+  await page.goto('/id/', { waitUntil: 'commit' });
   const example = page.getByRole('group', { name: 'Coba isi kwitansi contoh' });
   await example.getByLabel('Nama').fill('Siti Rahmawati');
   await example.getByLabel('Nominal').fill('Rp 12.400.000');
@@ -105,7 +128,7 @@ test('what is typed before the scripts load ends up on the receipt', async ({ pa
 
 test('the phone menu leads to a section and closes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/id/');
   const link = page.getByRole('link', { name: 'Fitur' });
   await expect(link).toBeHidden();
   await page.locator('summary').click();
@@ -117,7 +140,7 @@ test('the phone menu leads to a section and closes', async ({ page }) => {
 
 test('landing pages have no horizontal overflow on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const path of ['/', '/en/']) {
+  for (const path of ['/', '/id/']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }

@@ -12,7 +12,7 @@ const out = process.argv[2] || path.join(root, 'assets/landing');
 /** The example receipt of src/features/landing/content.ts, placed in the editor (mm). */
 const LOCALES = {
   id: {
-    landing: '/',
+    landing: '/id/',
     labels: { landscape: 'Ubah ke lanskap', paper: 'Ukuran kertas', review: 'Tinjau kandidat' },
     title: 'Kwitansi SPP',
     number: 'KW/0147',
@@ -21,7 +21,7 @@ const LOCALES = {
     date: 'Bandung, 14 Agustus 2026',
   },
   en: {
-    landing: '/en/',
+    landing: '/',
     labels: { landscape: 'Switch to landscape', paper: 'Paper size', review: 'Review field' },
     title: 'School fee receipt',
     number: 'R/0147',
@@ -44,20 +44,20 @@ function layout({ title, number, sum, purpose, date }) {
     font_family: 'Courier New, Courier, monospace',
   });
   const items = [
-    text(number, 154, 21.2, 11),
-    text(NAME, 64, 43.6, 12.5),
-    text(sum, 64.5, 60, 10.5),
-    text(purpose, 64, 76.8, 12),
-    text(AMOUNT, 19, 111, 17),
-    text(date, 126, 101, 11),
-    { type: 'mark', text: 'check', x: 62.3, y: 86.6, width: 4.6, height: 4.6, color: '#111113' },
+    text(number, 140, 20.4, 13),
+    text(NAME, 62, 36.8, 13),
+    text(sum, 62, 51, 12),
+    text(purpose, 62, 64.8, 13),
+    text(AMOUNT, 14, 102.6, 36),
+    text(date, 130, 95.2, 12),
+    { type: 'mark', text: 'check', x: 62.2, y: 79.6, width: 4.6, height: 4.6, color: '#111113' },
     {
       type: 'qr',
       text: `${number} | ${NAME} | ${AMOUNT}`,
-      x: 98,
-      y: 104,
-      width: 22,
-      height: 22,
+      x: 176,
+      y: 113.6,
+      width: 20,
+      height: 20,
       color: '#111113',
     },
   ];

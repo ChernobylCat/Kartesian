@@ -8,7 +8,7 @@ import '@/styles/landing.css';
 /** The 404 in the landing page's style: a printer whose plates never line up. */
 export default function NotFoundView() {
   const t = useT();
-  // The static title is Indonesian; follow the visitor's language once it is known.
+  // The static title is English; follow the visitor's language once it is known.
   useEffect(() => {
     document.title = `${t('notFound.title')} · Kartesian`;
   }, [t]);

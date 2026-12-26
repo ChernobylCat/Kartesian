@@ -7,8 +7,7 @@ export type MessageKey = keyof typeof id;
 export type Params = Record<string, string | number>;
 export type Translate = (key: MessageKey, params?: Params) => string;
 
-/** Indonesian is the default so existing users see no change until they switch. */
-export const DEFAULT_LOCALE: Locale = 'id';
+export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_STORAGE_KEY = 'kartesian_locale';
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { id, en };
 const numberLocales: Record<Locale, string> = { id: 'id-ID', en: 'en-US' };
@@ -16,20 +15,44 @@ const numberLocales: Record<Locale, string> = { id: 'id-ID', en: 'en-US' };
 export const isLocale = (value: unknown): value is Locale =>
   typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 
-/** `?lang=` (from the landing page) wins over the saved choice. */
+/**
+ * Traces of the editor on this device: its theme, written on every visit, and the settings of
+ * the version before this one. Mirrors src/infrastructure/serialization/settings.ts.
+ */
+export const EARLIER_USE_KEYS = ['theme_preference', 'overlay_print_pro_settings'];
+
+/**
+ * `?lang=` (from the landing page) wins over the saved choice. Without either, the language is
+ * English, except on devices that used the editor while Indonesian was the default: the language
+ * also decides how merged amounts and dates are printed, so theirs must not change by itself.
+ * The outcome is saved, because a first visit leaves the same traces.
+ */
+export function initialLocale(
+  search: string,
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+): Locale {
+  const param = new URLSearchParams(search).get('lang');
+  let locale: Locale = isLocale(param) ? param : DEFAULT_LOCALE;
+  try {
+    const saved = storage.getItem(LOCALE_STORAGE_KEY);
+    if (!isLocale(param)) {
+      if (isLocale(saved)) return saved;
+      if (EARLIER_USE_KEYS.some((key) => storage.getItem(key) !== null)) locale = 'id';
+    }
+    storage.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    /* Storage can be unavailable (private mode); the language then lasts for this page only. */
+  }
+  return locale;
+}
+
 function readInitialLocale(): Locale {
   try {
-    const param = new URLSearchParams(location.search).get('lang');
-    if (isLocale(param)) {
-      localStorage.setItem(LOCALE_STORAGE_KEY, param);
-      return param;
-    }
-    const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (isLocale(saved)) return saved;
+    return initialLocale(location.search, localStorage);
   } catch {
-    /* Storage can be unavailable (private mode); fall back to the default. */
+    /* Even reading `localStorage` can throw when storage is blocked. */
+    return DEFAULT_LOCALE;
   }
-  return DEFAULT_LOCALE;
 }
 
 let current: Locale = typeof window === 'undefined' ? DEFAULT_LOCALE : readInitialLocale();
