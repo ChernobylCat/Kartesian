@@ -328,18 +328,18 @@ describe('fill-in lines on real vector PDFs', () => {
     expect(await scanForm({ ...A4, texts: [side], paths: lines })).toEqual([]);
   });
 
-  describe('on a page with 30 or more shapes', () => {
-    // Short and long labels, so that the label of the next row can be closer than the right one.
-    const LABELS = [
-      ...['Nama', 'Tanggal lahir', 'NIK', 'Alamat tempat tinggal', 'RT / RW', 'Kelurahan'],
-      ...['Kota', 'Nomor telepon rumah', 'Email', 'Pendidikan terakhir', 'Agama', 'Pekerjaan'],
-      ...['Hobi', 'Nomor kartu keluarga', 'Suku', 'Status perkawinan'],
-    ];
-    const COLUMNS = [
-      { name: 'ayah', text: 17, from: 57, to: 102 },
-      { name: 'ibu', text: 112, from: 150, to: 195 },
-    ];
+  // Short and long labels, so that the label of the next row can be closer than the right one.
+  const LABELS = [
+    ...['Nama', 'Tanggal lahir', 'NIK', 'Alamat tempat tinggal', 'RT / RW', 'Kelurahan'],
+    ...['Kota', 'Nomor telepon rumah', 'Email', 'Pendidikan terakhir', 'Agama', 'Pekerjaan'],
+    ...['Hobi', 'Nomor kartu keluarga', 'Suku', 'Status perkawinan'],
+  ];
+  const COLUMNS = [
+    { name: 'ayah', text: 17, from: 57, to: 102 },
+    { name: 'ibu', text: 112, from: 150, to: 195 },
+  ];
 
+  describe('on a page with 30 or more shapes', () => {
     /** Two columns of 16 fill-in lines, each with its label on the left. */
     function crowdedForm({ pitch = 7.5, drop = 1, value = '' } = {}) {
       const rows = COLUMNS.flatMap(({ name, text, from, to }) =>
@@ -426,6 +426,176 @@ describe('fill-in lines on real vector PDFs', () => {
         ...A4,
         texts: lines.slice(1, -1).flatMap((y) => cells.map((cell) => ({ ...cell, y: y - 2 }))),
         paths: lines.flatMap((y): Quad[][] => [[[from, y, 100, y]], [[104, y, 195, y]]]),
+      });
+      expect(found).toEqual([]);
+    });
+  });
+
+  describe('with boxes next to each other', () => {
+    type Row = { label: string; box: Quad };
+
+    /** Every box is found once, under its own label and in its own place. */
+    async function expectBoxes(form: LineForm, rows: Row[]) {
+      const found = await scanForm(form);
+      expect(found).toHaveLength(rows.length);
+      rows.forEach(({ label, box: [x, y, width, height] }) => {
+        const field = found.find((entry) => entry.label === label);
+        expect(field, label).toBeDefined();
+        expect(field!.source).toBe('vector-box');
+        expect(Math.abs(field!.left - x)).toBeLessThan(0.5);
+        expect(Math.abs(field!.right - (x + width))).toBeLessThan(0.5);
+        expect(Math.abs(field!.top - y)).toBeLessThan(0.5);
+        expect(Math.abs(field!.bottom - (y + height))).toBeLessThan(0.5);
+      });
+    }
+
+    /** Two columns of fill-in boxes, each with its label on the left. */
+    function boxForm({ perColumn = 12, pitch = 7.5, value = '' } = {}) {
+      const rows = COLUMNS.flatMap(({ name, text, from, to }) =>
+        LABELS.slice(0, perColumn).map((label, index) => ({
+          label: `${label} ${name}`,
+          text,
+          baseline: 30 + index * pitch,
+          box: [from, 26 + index * pitch, to - from, 5.5] as Quad,
+        })),
+      );
+      const form: LineForm = {
+        ...A4,
+        texts: rows.flatMap(({ label, text, baseline, box }) => [
+          { text: label, x: text, y: baseline, size: 8 },
+          ...(value ? [{ text: value, x: box[0] + 2, y: baseline, size: 8 }] : []),
+        ]),
+        paths: [],
+        boxes: rows.map(({ box }) => [box]),
+      };
+      return { rows, form };
+    }
+
+    it.each([
+      ['16 boxes', { perColumn: 8 }],
+      ['24 boxes', {}],
+      ['32 boxes', { perColumn: 16 }],
+      ['32 boxes, 6 mm apart', { perColumn: 16, pitch: 6 }],
+      ['24 boxes with a currency in them', { value: 'Rp' }],
+    ])('finds two columns with %s', async (_, layout) => {
+      const { rows, form } = boxForm(layout);
+      await expectBoxes(form, rows);
+    });
+
+    it('takes the label and not the currency between the label and the box', async () => {
+      const { rows, form } = boxForm({ perColumn: 16 });
+      // Longer labels end so close to the currency that they are read as one text with it.
+      const short = rows.filter(({ label }) => label.length <= 20);
+      expect(short.length).toBeGreaterThanOrEqual(20);
+      await expectBoxes(
+        {
+          ...form,
+          texts: short.flatMap(({ label, text, baseline, box }) => [
+            { text: label, x: text, y: baseline, size: 8 },
+            { text: 'Rp', x: box[0] - 5, y: baseline, size: 8 },
+          ]),
+          boxes: short.map(({ box }) => [box]),
+        },
+        short,
+      );
+    });
+
+    it.each([1, 10])('finds three labelled boxes on a row, %i rows', async (count) => {
+      const rows = Array.from({ length: count }, (_, index) => 30 + index * 9).flatMap((y, index) =>
+        [
+          { label: 'RT', text: 15, from: 35 },
+          { label: 'RW', text: 75, from: 95 },
+          { label: 'Kode pos', text: 135, from: 160 },
+        ].map(({ label, text, from }) => ({
+          label: `${label} ${'ABCDEFGHIJ'[index]}`,
+          text: { text: `${label} ${'ABCDEFGHIJ'[index]}`, x: text, y, size: 9 },
+          box: [from, y - 4.5, 30, 6] as Quad,
+        })),
+      );
+      await expectBoxes(
+        { ...A4, texts: rows.map(({ text }) => text), paths: [], boxes: rows.map((r) => [r.box]) },
+        rows,
+      );
+    });
+
+    it('skips a box that already holds a value, but not the box next to it', async () => {
+      const { rows, form } = boxForm();
+      const filled = rows.filter((_, index) => index % 3 === 0);
+      await expectBoxes(
+        {
+          ...form,
+          texts: [
+            ...form.texts,
+            ...filled.map(({ box, baseline }) => ({
+              text: 'Contoh isian',
+              x: box[0] + 2,
+              y: baseline,
+              size: 8,
+            })),
+          ],
+        },
+        rows.filter((row) => !filled.includes(row)),
+      );
+    });
+
+    // A cost table: the number and unit columns are narrower than any fill-in box.
+    const CELLS = [
+      { x: 15, width: 10, text: '7.' },
+      { x: 25, width: 60, text: 'Semen putih' },
+      { x: 85, width: 20, text: '12' },
+      { x: 105, width: 12, text: 'kg' },
+      { x: 117, width: 38, text: 'Rp 10.000' },
+      { x: 155, width: 40, text: 'Rp 120.000' },
+    ];
+    const TABLE_ROWS = Array.from({ length: 16 }, (_, index) => 40 + index * 7);
+
+    /** A data table with a box per cell; `blank` columns are empty, `open` columns have no box. */
+    function cellTable({
+      blank = [],
+      open = [],
+      gap = 0,
+    }: {
+      blank?: number[];
+      open?: number[];
+      gap?: number;
+    }): LineForm {
+      return {
+        ...A4,
+        texts: TABLE_ROWS.flatMap((y) =>
+          CELLS.filter((_, index) => !blank.includes(index)).map(({ x, text }) => ({
+            text,
+            x: x + 1.5,
+            y: y + 4.8,
+            size: 9,
+          })),
+        ),
+        paths: [],
+        boxes: TABLE_ROWS.flatMap((y) =>
+          CELLS.filter((_, index) => !open.includes(index)).map(({ x, width }): Quad[] => [
+            [x, y, width - gap, 7 - gap],
+          ]),
+        ),
+      };
+    }
+
+    it.each([
+      ['filled', {}],
+      ['filled, with space between the cells', { gap: 1 }],
+      ['with blank price columns', { blank: [4, 5] }],
+      ['with blank price columns and space between the cells', { blank: [4, 5], gap: 1 }],
+      ['with a blank column on both sides of the unit', { blank: [2, 4] }],
+      ['with row titles outside the cells', { blank: [2, 3, 4, 5], open: [0, 1] }],
+      ['with row titles and units outside the cells', { blank: [2, 4, 5], open: [0, 1, 3] }],
+    ])('does not turn the cells of a data table into fields: %s', async (_, table) => {
+      expect(await scanForm(cellTable(table))).toEqual([]);
+    });
+
+    it('does not turn the shaded cells of a table with ruled columns into fields', async () => {
+      const shaded = [2, 4];
+      const table = cellTable({ blank: shaded, open: [0, 1, 3, 5] });
+      const found = await scanForm({
+        ...table,
+        paths: [15, 25, 85, 105, 117, 155, 195].map((x) => [[x, 40, x, 40 + 16 * 7]]),
       });
       expect(found).toEqual([]);
     });
