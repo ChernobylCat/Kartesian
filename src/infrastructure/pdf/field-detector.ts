@@ -429,6 +429,8 @@ interface ShapeKind {
   horizontal: boolean;
   vertical: boolean;
   box: boolean;
+  /** Too narrow for a value, but it can hold a short text: the unit column of a table. */
+  narrowCell: boolean;
 }
 
 interface VectorShape extends CanvasRect, ShapeKind {
@@ -437,10 +439,12 @@ interface VectorShape extends CanvasRect, ShapeKind {
 }
 
 function classifyShape(rect: CanvasRect, stretch: PageStretch): ShapeKind {
+  const boxHeight = rect.height >= 4 && rect.height / stretch.y <= 55;
   return {
     horizontal: rect.width >= 15 && rect.height <= 1.5,
     vertical: rect.height >= 8 && rect.width <= 1.5,
-    box: rect.width >= 15 && rect.width <= 190 && rect.height >= 4 && rect.height / stretch.y <= 55,
+    box: rect.width >= 15 && rect.width <= 190 && boxHeight,
+    narrowCell: rect.width >= 3 && rect.width < 15 && boxHeight,
   };
 }
 
@@ -516,7 +520,7 @@ export function extractVectorShapes(
       const rects = getPathRects(args, matrix, viewport, stretch);
       rects.forEach((rect) => {
         const kind = classifyShape(rect, stretch);
-        if (!kind.horizontal && !kind.vertical && !kind.box) return;
+        if (!Object.values(kind).some(Boolean)) return;
         const duplicate = shapes.some(
           (shape) =>
             Math.abs(shape.x - rect.x) <= 0.2 &&
@@ -759,14 +763,24 @@ function standsOnLine(text: TextBox, line: CanvasRect, stretch: PageStretch): bo
   return gap >= -1 && gap <= 3.5;
 }
 
-/** Texts that can be the label of `line` because they end left of it, on the same row. */
-function rowLabels(line: CanvasRect, textBoxes: TextBox[], stretch: PageStretch): TextBox[] {
+/** Whether the middle of `text` is no higher or lower than `box`. */
+function isBesideBox(text: TextBox, box: CanvasRect): boolean {
+  const centerY = text.y + text.height / 2;
+  return centerY >= box.y && centerY <= box.y + box.height;
+}
+
+/** Texts that can be the label of a line or box because they end left of it, on the same row. */
+function rowLabels(
+  shape: CanvasRect & { box?: boolean },
+  textBoxes: TextBox[],
+  stretch: PageStretch,
+): TextBox[] {
   return textBoxes.filter((text) => {
-    const gap = (line.x - (text.x + text.width)) / stretch.x;
+    const gap = (shape.x - (text.x + text.width)) / stretch.x;
     return (
       gap >= -2 &&
       gap <= 30 &&
-      standsOnLine(text, line, stretch) &&
+      (shape.box ? isBesideBox(text, shape) : standsOnLine(text, shape, stretch)) &&
       !LABEL_SUFFIX.test(text.text) &&
       Boolean(cleanVectorLabel(text.text))
     );
@@ -796,6 +810,71 @@ function isLabelledLine(
   );
 }
 
+function encloses(outer: CanvasRect, inner: CanvasRect): boolean {
+  return (
+    outer.x <= inner.x + 0.5 &&
+    outer.y <= inner.y + 0.5 &&
+    outer.x + outer.width >= inner.x + inner.width - 0.5 &&
+    outer.y + outer.height >= inner.y + inner.height - 0.5
+  );
+}
+
+/** The text printed right before `box`, on its row. A text in a table cell does not count. */
+function textBeforeBox(
+  box: VectorShape,
+  shapes: VectorShape[],
+  textBoxes: TextBox[],
+): TextBox | null {
+  const text = textBoxes
+    .filter(
+      (entry) =>
+        isBesideBox(entry, box) &&
+        entry.x + entry.width <= box.x + 2 &&
+        !LABEL_SUFFIX.test(entry.text),
+    )
+    .sort((a, b) => b.x + b.width - (a.x + a.width))[0];
+  if (!text) return null;
+  const centerY = text.y + text.height / 2;
+  const inTable = shapes.some((other) => {
+    // A shape around the box itself is a frame or a background, not a cell.
+    if (centerY < other.y || centerY > other.y + other.height || encloses(other, box)) return false;
+    // Another box or a column rule may not come between the two. A narrow cell may, such as the
+    // area code before a phone number, but not around the text.
+    let end = text.x + text.width - 1;
+    if (other.box) end = box.x - 1;
+    if (other.vertical) end = box.x + 1;
+    return other.x < end && other.x + other.width > text.x + 1;
+  });
+  return inTable ? null : text;
+}
+
+/**
+ * Whether `box` is a fill-in box and not a table cell, given the boxes on its row: it has a label
+ * on its left and nothing printed in it. One box on the row without a text of its own is enough to
+ * make the row a table, since only the first blank cell can follow a row title.
+ */
+function isLabelledBox(
+  box: VectorShape,
+  peers: VectorShape[],
+  shapes: VectorShape[],
+  textBoxes: TextBox[],
+  stretch: PageStretch,
+): boolean {
+  const label = textBeforeBox(box, shapes, textBoxes);
+  if (!label || !rowLabels(box, textBoxes, stretch).includes(label)) return false;
+  const filled = textBoxes.some(
+    (text) =>
+      isBesideBox(text, box) &&
+      text.x + text.width > box.x + 2 &&
+      text.x < box.x + box.width - 1 &&
+      !LABEL_SUFFIX.test(text.text),
+  );
+  return (
+    !filled &&
+    peers.every((peer) => encloses(peer, box) || textBeforeBox(peer, shapes, textBoxes) !== null)
+  );
+}
+
 function intersectsTableGrid(
   shape: VectorShape,
   shapes: VectorShape[],
@@ -803,7 +882,7 @@ function intersectsTableGrid(
   stretch: PageStretch,
 ): boolean {
   // How busy a page is does not depend on how many lines one path holds.
-  const separateShapes = shapes.filter((other) => !other.shared).length;
+  const separateShapes = shapes.filter((other) => !other.shared && !other.narrowCell).length;
   if (shape.horizontal) {
     const y = shape.y + shape.height / 2;
     const intersections = shapes.filter(
@@ -838,7 +917,11 @@ function intersectsTableGrid(
         Math.abs(other.y - shape.y) <= 1.5 &&
         Math.abs(other.height - shape.height) <= 2,
     );
-    if (peers.length >= (separateShapes >= 20 ? 1 : 2)) return true;
+    if (
+      peers.length >= (separateShapes >= 20 ? 1 : 2) &&
+      !isLabelledBox(shape, peers, shapes, textBoxes, stretch)
+    )
+      return true;
   }
   return false;
 }
@@ -883,13 +966,14 @@ function looksLikeHeading(label: TextBox, textBoxes: TextBox[], stretch: PageStr
 }
 
 function findNearestLabel(
-  shape: CanvasRect & { shared?: boolean; horizontal?: boolean },
+  shape: CanvasRect & { shared?: boolean; horizontal?: boolean; box?: boolean },
   textBoxes: TextBox[],
   stretch: PageStretch,
 ): LabelCandidate | null {
   const centerY = shape.y + shape.height / 2;
   // A line lies under its row, so with little room between rows the next label is as close.
-  const onRow = shape.horizontal ? rowLabels(shape, textBoxes, stretch) : [];
+  // On both lines and boxes, a currency before the value is closer than the label.
+  const onRow = shape.horizontal || shape.box ? rowLabels(shape, textBoxes, stretch) : [];
   const candidates: LabelCandidate[] = [];
   textBoxes.forEach((text) => {
     const cleanText = cleanVectorLabel(text.text);
