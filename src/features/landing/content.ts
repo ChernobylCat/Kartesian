@@ -1,9 +1,8 @@
 import type { Locale } from '@/i18n/core';
 
 /**
- * The receipt shown in the hero and in "How it works". Labels are the pre-printed form;
- * `fields` are the placeholders the editor would hold, filled from `rows` at build time with
- * the editor's own merge code, so the formatting matches what the editor prints.
+ * The example form used all over the page. Labels are the pre-printed form; `fields` are the
+ * placeholders the editor would hold, filled from `example` with the editor's own merge code.
  * Names, amounts and purposes are invented examples.
  */
 export type ReceiptCopy = {
@@ -12,8 +11,11 @@ export type ReceiptCopy = {
   from: string;
   sum: string;
   purpose: string;
+  /** Ways of paying, each with a tick box on the form. */
+  ways: [string, string];
   amount: string;
   receiver: string;
+  stamp: string;
   fields: {
     number: string;
     from: string;
@@ -22,62 +24,70 @@ export type ReceiptCopy = {
     amount: string;
     date: string;
   };
-  rows: Record<string, string>[];
-  stamp: string;
+  example: Record<string, string>;
+  /** The columns of `example` that visitors can change in the hero. */
+  inputs: { name: string; amount: string };
 };
+
+type Item = { title: string; body: string };
+type Spec = { label: string; value: string };
 
 /** Copy for one language of the landing page. Icons and layout live in LandingPage. */
 export type LandingCopy = {
   meta: { title: string; description: string };
   skip: string;
   home: string;
-  nav: { label: string; steps: string; features: string; privacy: string };
-  /** Link to the other language, written in that language. */
-  switchLanguage: { href: string; label: string; lang: Locale };
+  nav: { label: string; menu: string; steps: string; features: string; privacy: string };
+  /** Link to the other language; `short` is what shows, `label` its accessible name. */
+  switchLanguage: { href: string; label: string; short: string; lang: Locale };
   openEditor: string;
   hero: {
     label: string;
-    title: string;
+    /** Set as separate lines; `highlight` prints in the page's ink. */
+    title: string[];
+    highlight: number;
+    /** Width of the longest line in em, so the headline can fill its column. */
+    line: number;
     lede: string;
-    secondary: string;
-    meta: string;
-    figure: string;
+    facts: [string, string, string];
   };
-  run: {
-    /** `{current}` and `{total}` are replaced in the page. */
-    row: string;
-    offset: string;
-    pause: string;
-    play: string;
+  try: {
+    title: string;
+    group: string;
+    /** `{name}` and `{amount}` are replaced in the page. */
+    figure: string;
+    aligned: string;
+    /** `{x}` and `{y}` are millimetres. */
+    off: string;
+    name: string;
+    amount: string;
+    offsetX: string;
+    offsetY: string;
+    /** `{field}` is the offset's label. */
+    less: string;
+    more: string;
+    tools: string;
+    check: string;
+    qr: string;
+    barcode: string;
+    reset: string;
   };
   receipt: ReceiptCopy;
-  steps: {
-    title: string;
-    items: { title: string; body: string }[];
-    pdf: string;
-    detected: string;
-    figure: string;
-  };
-  editor: { title: string; body: string; notes: string[]; alt: string };
+  steps: { index: string; title: string; note: string; items: (Item & { figure: string })[] };
+  editor: { label: string; title: string; body: string; notes: Item[]; alt: string };
   features: {
+    index: string;
     title: string;
-    items: { title: string; body: string }[];
-    specs: { value: string; unit: string; label: string }[];
+    note: string;
+    boxes: Item;
+    qr: Item & { alt: string };
+    shrink: Item & { examples: string[] };
+    barcode: Item & { alt: string };
+    marks: Item;
+    specs: Spec[];
   };
-  privacy: {
-    title: string;
-    body: string;
-    points: { title: string; body: string }[];
-    alt: string;
-  };
-  cta: { title: string; body: string };
-  footer: {
-    license: string;
-    label: string;
-    editor: string;
-    source: string;
-    credits: string;
-  };
+  privacy: { label: string; title: string; hollow: string; body: string; facts: Spec[] };
+  footer: { license: string; label: string; editor: string; source: string; credits: string };
 };
 
 export const LANDING: Record<Locale, LandingCopy> = {
@@ -89,32 +99,51 @@ export const LANDING: Record<Locale, LandingCopy> = {
     },
     skip: 'Lewati ke konten',
     home: 'Kartesian, beranda',
-    nav: { label: 'Navigasi halaman', steps: 'Cara kerja', features: 'Fitur', privacy: 'Privasi' },
-    switchLanguage: { href: '/en/', label: 'English', lang: 'en' },
+    nav: {
+      label: 'Navigasi halaman',
+      menu: 'Menu',
+      steps: 'Cara kerja',
+      features: 'Fitur',
+      privacy: 'Privasi',
+    },
+    switchLanguage: { href: '/en/', label: 'EN, English', short: 'EN', lang: 'en' },
     openEditor: 'Buka editor',
     hero: {
       label: 'Editor cetak untuk formulir pracetak',
-      title: 'Data jatuh tepat di kolomnya.',
-      lede: 'Letakkan teks, angka, barcode, dan QR di atas kwitansi, slip, atau formulir apa pun dengan ketelitian 0,1 mm. Susun sekali, isi hingga 100 dokumen dari satu file CSV, lalu cetak dari browser atau ekspor ke PDF.',
-      secondary: 'Lihat cara kerja',
-      meta: 'Gratis dan open source (Apache 2.0). Tanpa akun, tetap jalan offline.',
-      figure:
-        'Contoh: kwitansi pracetak yang diisi dari tiga baris CSV. Setiap baris dicetak tepat di kolomnya, lalu diberi stempel lunas.',
+      title: ['Data jatuh', 'tepat di', 'kolomnya.'],
+      highlight: 2,
+      line: 4,
+      lede: 'Kartesian mencetak nama, nominal, dan tanggal di atas kwitansi, slip, atau formulir yang sudah jadi. Setiap nilai ditempatkan sampai ketelitian 0,1\u00a0mm.',
+      facts: ['Gratis', 'Tanpa akun', 'Jalan offline'],
     },
-    run: {
-      row: 'Baris CSV {current} dari {total}',
-      offset: 'Offset',
-      pause: 'Jeda contoh',
-      play: 'Putar contoh',
+    try: {
+      title: 'Coba di sini',
+      group: 'Coba isi kwitansi contoh',
+      figure: 'Kwitansi contoh yang sudah terisi: {name}, {amount}',
+      aligned: 'Pas di kolom',
+      off: 'Meleset {x} / {y} mm',
+      name: 'Nama',
+      amount: 'Nominal',
+      offsetX: 'Offset X',
+      offsetY: 'Offset Y',
+      less: 'Kurangi {field}',
+      more: 'Tambah {field}',
+      tools: 'Elemen di kwitansi',
+      check: 'Centang',
+      qr: 'QR',
+      barcode: 'Barcode',
+      reset: 'Ulang',
     },
     receipt: {
       title: 'KWITANSI',
-      number: 'No.',
-      from: 'Sudah terima dari',
-      sum: 'Uang sejumlah',
-      purpose: 'Untuk pembayaran',
-      amount: 'Jumlah',
-      receiver: 'Penerima',
+      number: 'NO.',
+      from: 'DITERIMA DARI',
+      sum: 'UANG SEJUMLAH',
+      purpose: 'PEMBAYARAN',
+      ways: ['TUNAI', 'TRANSFER'],
+      amount: 'JUMLAH',
+      receiver: 'PENERIMA',
+      stamp: 'Lunas',
       fields: {
         number: '{{no}}',
         from: '{{nama}}',
@@ -123,141 +152,123 @@ export const LANDING: Record<Locale, LandingCopy> = {
         amount: '{{nominal|rupiah}}',
         date: '{{kota}}, {{tanggal|date:d MMMM yyyy}}',
       },
-      rows: [
-        {
-          no: 'KW/0147',
-          nama: 'Budi Santoso',
-          nominal: '1250000',
-          untuk: 'SPP semester ganjil 2026/2027',
-          kota: 'Bandung',
-          tanggal: '14/08/2026',
-        },
-        {
-          no: 'KW/0148',
-          nama: 'Siti Rahmawati',
-          nominal: '875000',
-          untuk: 'Iuran koperasi bulan November',
-          kota: 'Bandung',
-          tanggal: '03/11/2026',
-        },
-        {
-          no: 'KW/0149',
-          nama: 'CV Maju Bersama',
-          nominal: '12400000',
-          untuk: 'Sewa tenda dan kursi acara',
-          kota: 'Cimahi',
-          tanggal: '21/11/2026',
-        },
-      ],
-      stamp: '/assets/landing/stamps/stamp-lunas.webp',
+      example: {
+        no: 'KW/0147',
+        nama: 'Budi Santoso',
+        nominal: '1250000',
+        untuk: 'SPP semester ganjil 2026/2027',
+        kota: 'Bandung',
+        tanggal: '14/08/2026',
+      },
+      inputs: { name: 'nama', amount: 'nominal' },
     },
     steps: {
-      title: 'Dari formulir kosong ke hasil cetak dalam tiga langkah.',
+      index: 'Bagian 01 / Cara kerja',
+      title: 'Tiga langkah',
+      note: 'Sekali disusun, layout yang sama dipakai lagi untuk lembar berikutnya.',
       items: [
         {
-          title: 'Pasang formulirnya',
-          body: 'Unggah PDF formulir (hingga 25 MB dan 50 halaman). Halamannya tampil di bawah kanvas sebagai panduan posisi, dan tidak ikut tercetak.',
+          title: 'Unggah PDF-nya',
+          body: 'Formulir tampil di bawah kanvas sebagai panduan posisi. Formulirnya sendiri tidak ikut tercetak.',
+          figure: 'Kwitansi pracetak yang masih kosong',
         },
         {
-          title: 'Tandai field',
-          body: 'Deteksi otomatis membaca AcroForm, tabel, kotak, dan garis isian. Tinjau kandidatnya, lalu terapkan sebagai placeholder seperti {{nama}} atau {{nominal|rupiah}}.',
+          title: 'Tandai kolomnya',
+          body: 'Kotak dan garis isian dikenali otomatis. Tinjau, setujui, lalu isi satu per satu atau dari file CSV.',
+          figure: 'Kwitansi yang sama dengan kolom isian yang sudah ditandai',
         },
         {
-          title: 'Kalibrasi, lalu cetak',
-          body: 'Geser offset X/Y sampai cocok dengan printer Anda, lalu cetak langsung dari browser atau ekspor ke PDF dan HTML mandiri, untuk semua dokumen atau sebagian saja.',
+          title: 'Cetak di atasnya',
+          body: 'Geser offset sampai cocok dengan printer Anda, lalu cetak langsung atau simpan sebagai PDF.',
+          figure: 'Kwitansi yang sama setelah terisi dan dicap lunas',
         },
       ],
-      pdf: 'kwitansi.pdf, halaman 1',
-      detected: '6 field terdeteksi',
-      figure:
-        'Kwitansi yang sama dalam tiga keadaan: PDF formulir kosong, field yang terdeteksi sebagai placeholder, lalu hasil cetak setelah kalibrasi.',
     },
     editor: {
+      label: 'Bagian 02 / Editor',
       title: 'Ini editornya.',
-      body: 'Satu layar untuk menyusun, mengisi, dan mencetak. Semua yang Anda lihat berjalan di browser.',
+      body: 'Menyusun, mengisi, dan mencetak, semuanya di satu layar.',
       notes: [
-        'Penggaris milimeter di dua sisi kanvas, dengan garis bantu yang bisa diklik.',
-        'PDF formulir tampil di bawah kanvas sebagai panduan, tidak ikut tercetak.',
-        'Panel properti untuk posisi, ukuran, huruf, dan format setiap elemen.',
+        {
+          title: 'Penggaris milimeter',
+          body: 'Posisi terbaca di dua sisi kertas. Klik penggaris untuk memasang garis bantu.',
+        },
+        {
+          title: 'Tarik atau ketik',
+          body: 'Geser teksnya langsung di kertas, atau isi angka X dan Y.',
+        },
+        {
+          title: 'Kolom terdeteksi',
+          body: 'Kotak isian di PDF dikenali otomatis. Anda tinggal meninjau.',
+        },
+        {
+          title: 'Gabung CSV',
+          body: 'Satu baris data menjadi satu dokumen, sampai 100 dokumen sekaligus.',
+        },
       ],
-      alt: 'Kanvas editor Kartesian: formulir F4 dari PDF panduan dengan nama, NIK, dan alamat yang sudah diposisikan di kolomnya, serta penggaris milimeter di tepi kanvas.',
+      alt: 'Editor Kartesian yang sedang membuka kwitansi A5: nama, nominal, dan tanggal sudah berada di kolomnya, dengan penggaris milimeter di dua sisi dan panel properti di kiri.',
     },
     features: {
-      title: 'Dibuat untuk pekerjaan yang harus pas sampai milimeter.',
-      items: [
-        {
-          title: 'Kertas apa saja',
-          body: 'A3, A4, A5, B5, F4, Letter, Legal, atau ukuran kustom, potret maupun lanskap. Tampilan dalam milimeter, inci, atau poin.',
-        },
-        {
-          title: 'Edit secara visual',
-          body: 'Drag, resize ke 8 arah, rata dan distribusi, grid dengan snap, panel layer, grup, salin-tempel antar dokumen, plus undo sampai 50 langkah.',
-        },
-        {
-          title: 'Gabung data dari CSV',
-          body: 'Satu baris CSV menjadi satu dokumen. Format nilai langsung di placeholder: rupiah, terbilang, angka, tanggal, huruf besar.',
-        },
-        {
-          title: 'Teks yang pas di kolom',
-          body: 'Rata kiri, tengah, atau kanan, jarak huruf dan baris, kotak per huruf untuk NIK, dan perkecil otomatis agar teks panjang tetap muat.',
-        },
-        {
-          title: 'Barcode, QR, dan tanda',
-          body: 'Code 128, EAN-13, dan QR yang bisa diisi dari data, serta centang, silang, garis, dan kotak penutup untuk formulir.',
-        },
-        {
-          title: 'Cetak, PDF, atau HTML',
-          body: 'Ekspor PDF vektor tanpa dialog cetak, atau cetak sebagian dokumen dan rentang halaman.',
-        },
-        {
-          title: 'Workspace dan templat',
-          body: 'Simpan beberapa workspace untuk pekerjaan berbeda, dan jadikan layout yang sering dipakai sebagai templat.',
-        },
-        {
-          title: 'Deteksi field opsional',
-          body: 'PDF.js bekerja di browser. Untuk dokumen hasil scan, pasang service lokal PyMuPDF atau PaddleOCR.',
-        },
-        {
-          title: 'Tetap jalan offline',
-          body: 'Setelah dibuka sekali, editor, pembaca PDF, dan font tersimpan di perangkat. Bisa dipasang sebagai aplikasi.',
-        },
-      ],
+      index: 'Bagian 03 / Fitur',
+      title: 'Yang bisa dicetak',
+      note: 'Barcode dan QR di bawah ini asli, digambar oleh kode yang sama dengan editornya.',
+      boxes: {
+        title: 'Angka per kotak',
+        body: 'NIK, NPWP, dan nomor rekening jatuh tepat di kotaknya masing-masing.',
+      },
+      qr: {
+        title: 'QR',
+        body: 'Isinya bisa berbeda di setiap lembar. Yang ini membuka kode sumber Kartesian.',
+        alt: 'Kode QR ke repositori Kartesian di GitHub',
+      },
+      shrink: {
+        title: 'Teks mengecil sendiri',
+        body: 'Nama yang panjang tetap muat di kolom yang sama.',
+        examples: [
+          'Siti Aminah',
+          'Muhammad Rizky Pratama',
+          'Raden Ajeng Kusumawardhani Prameswari',
+        ],
+      },
+      barcode: {
+        title: 'Barcode',
+        body: 'Code 128 dan EAN-13, diisi dari data.',
+        alt: 'Barcode Code 128 berisi KW/0147',
+      },
+      marks: {
+        title: 'Tanda dan garis',
+        body: 'Centang, silang, titik, garis coret, dan kotak penutup.',
+      },
       specs: [
-        { value: '0,1', unit: 'mm', label: 'ketelitian posisi' },
-        { value: '7', unit: '+ kustom', label: 'ukuran kertas' },
-        { value: '±50', unit: 'mm', label: 'offset printer' },
-        { value: '100', unit: 'dok.', label: 'per workspace' },
+        { label: 'Ketelitian', value: '0,1 mm' },
+        { label: 'Kertas', value: 'A3, A4, A5, B5, F4, Letter, Legal, kustom' },
+        { label: 'Offset printer', value: '±50 mm' },
+        { label: 'Format data', value: 'Rupiah, terbilang, tanggal' },
+        { label: 'PDF panduan', value: 'Hingga 25 MB, 50 halaman' },
+        { label: 'Hasil', value: 'Cetak, PDF, atau HTML' },
+        { label: 'Layout', value: 'Bisa disimpan jadi templat' },
+        { label: 'Hasil scan', value: 'OCR lokal, opsional' },
       ],
     },
     privacy: {
-      title: 'Data Anda tidak pernah meninggalkan perangkat.',
-      body: 'Data nasabah, nomor identitas, dan nominal biasanya tidak boleh keluar dari kantor. Kartesian tidak punya server tempat data itu dikirim.',
-      points: [
-        {
-          title: 'Tersimpan lokal.',
-          body: 'Workspace, PDF, dan gambar disimpan di IndexedDB browser Anda. Backup bisa diunduh kapan saja.',
-        },
-        {
-          title: 'Satu tab, satu penulis.',
-          body: 'Bila editor terbuka di dua tab, tab kedua menjadi hanya-baca agar data tidak saling menimpa.',
-        },
-        {
-          title: 'Deteksi tetap di mesin Anda.',
-          body: 'Service PyMuPDF dan PaddleOCR berjalan di localhost, bukan di cloud.',
-        },
+      label: 'Bagian 04 / Privasi',
+      title: 'Datanya tidak',
+      hollow: 'ke mana-mana.',
+      body: 'Daftar nama dan nominal dibuka, diisi, dan dicetak di komputer Anda sendiri. Kartesian tidak punya server untuk menerimanya.',
+      facts: [
+        { label: 'Server', value: 'Tidak ada' },
+        { label: 'Akun', value: 'Tidak perlu' },
+        { label: 'Internet', value: 'Sekali di awal' },
+        { label: 'Biaya', value: 'Gratis' },
       ],
-      alt: 'Ilustrasi: meja layanan kantor dengan printer laser, tumpukan formulir, stempel, dan kalkulator.',
-    },
-    cta: {
-      title: 'Siapkan layout pertama Anda.',
-      body: 'Tidak perlu mendaftar. Editor langsung terbuka di browser dan tersimpan di perangkat ini.',
     },
     footer: {
       license: 'Dirilis dengan lisensi Apache 2.0.',
       label: 'Tautan kaki',
       editor: 'Editor',
       source: 'Kode sumber',
-      credits: 'Huruf: Archivo dan IBM Plex Mono. Ikon, foto, dan stempel dibuat dengan Recraft.',
+      credits:
+        'Ikon: Phosphor Icons (MIT). Huruf: Big Shoulders, Archivo, Space Grotesk, dan JetBrains Mono (OFL).',
     },
   },
   en: {
@@ -270,35 +281,49 @@ export const LANDING: Record<Locale, LandingCopy> = {
     home: 'Kartesian, home',
     nav: {
       label: 'Page navigation',
+      menu: 'Menu',
       steps: 'How it works',
       features: 'Features',
       privacy: 'Privacy',
     },
-    switchLanguage: { href: '/', label: 'Bahasa Indonesia', lang: 'id' },
-    openEditor: 'Open the editor',
+    switchLanguage: { href: '/', label: 'ID, Bahasa Indonesia', short: 'ID', lang: 'id' },
+    openEditor: 'Open editor',
     hero: {
       label: 'Print editor for pre-printed forms',
-      title: 'Every value lands in its box.',
-      lede: 'Place text, numbers, barcodes and QR codes on receipts, slips or any form to within 0.1 mm. Lay it out once, fill up to 100 documents from one CSV file, then print from the browser or export a PDF.',
-      secondary: 'See how it works',
-      meta: 'Free and open source (Apache 2.0). No account, and it works offline.',
-      figure:
-        'Example: a pre-printed receipt filled from three CSV rows. Each row prints exactly in its fields and is then stamped as paid.',
+      title: ['Every value', 'lands in', 'its box.'],
+      highlight: 2,
+      line: 4.34,
+      lede: 'Kartesian prints names, amounts and dates onto receipts, slips or forms you already have. Every value is placed to within 0.1\u00a0mm.',
+      facts: ['Free', 'No account', 'Works offline'],
     },
-    run: {
-      row: 'CSV row {current} of {total}',
-      offset: 'Offset',
-      pause: 'Pause the example',
-      play: 'Play the example',
+    try: {
+      title: 'Try it here',
+      group: 'Try filling the example receipt',
+      figure: 'Example receipt, filled in: {name}, {amount}',
+      aligned: 'In register',
+      off: 'Off by {x} / {y} mm',
+      name: 'Name',
+      amount: 'Amount',
+      offsetX: 'Offset X',
+      offsetY: 'Offset Y',
+      less: 'Decrease {field}',
+      more: 'Increase {field}',
+      tools: 'Elements on the receipt',
+      check: 'Tick',
+      qr: 'QR',
+      barcode: 'Barcode',
+      reset: 'Reset',
     },
     receipt: {
       title: 'RECEIPT',
-      number: 'No.',
-      from: 'Received from',
-      sum: 'The sum of',
-      purpose: 'In payment of',
-      amount: 'Amount',
-      receiver: 'Received by',
+      number: 'NO.',
+      from: 'RECEIVED FROM',
+      sum: 'THE SUM OF',
+      purpose: 'PAYMENT FOR',
+      ways: ['CASH', 'TRANSFER'],
+      amount: 'AMOUNT',
+      receiver: 'RECEIVED BY',
+      stamp: 'Paid',
       fields: {
         number: '{{no}}',
         from: '{{name}}',
@@ -307,141 +332,123 @@ export const LANDING: Record<Locale, LandingCopy> = {
         amount: '{{amount|rupiah}}',
         date: '{{city}}, {{date|date:d MMMM yyyy}}',
       },
-      rows: [
-        {
-          no: 'R/0147',
-          name: 'Budi Santoso',
-          amount: '1250000',
-          for: 'School fees, first term 2026/2027',
-          city: 'Bandung',
-          date: '14/08/2026',
-        },
-        {
-          no: 'R/0148',
-          name: 'Siti Rahmawati',
-          amount: '875000',
-          for: 'Cooperative dues for November',
-          city: 'Bandung',
-          date: '03/11/2026',
-        },
-        {
-          no: 'R/0149',
-          name: 'CV Maju Bersama',
-          amount: '12400000',
-          for: 'Tent and chair rental',
-          city: 'Cimahi',
-          date: '21/11/2026',
-        },
-      ],
-      stamp: '/assets/landing/stamps/stamp-paid.webp',
+      example: {
+        no: 'R/0147',
+        name: 'Budi Santoso',
+        amount: '1250000',
+        for: 'School fees, first term 2026/2027',
+        city: 'Bandung',
+        date: '14/08/2026',
+      },
+      inputs: { name: 'name', amount: 'amount' },
     },
     steps: {
-      title: 'From a blank form to a printed page in three steps.',
+      index: 'Section 01 / How it works',
+      title: 'Three steps',
+      note: 'Lay it out once, then reuse the same layout for every sheet that follows.',
       items: [
         {
-          title: 'Add the form',
-          body: 'Upload the form as a PDF (up to 25 MB and 50 pages). Its pages appear under the canvas as a placement guide and are never printed.',
+          title: 'Upload the PDF',
+          body: 'The form shows under the canvas as a placement guide. The form itself is never printed.',
+          figure: 'A pre-printed receipt, still empty',
         },
         {
           title: 'Mark the fields',
-          body: 'Automatic detection reads AcroForms, tables, boxes and fill-in lines. Review the candidates, then apply them as placeholders such as {{name}} or {{amount|rupiah}}.',
+          body: 'Boxes and fill-in lines are found automatically. Review them, approve them, then fill them by hand or from a CSV file.',
+          figure: 'The same receipt with its fields marked',
         },
         {
-          title: 'Calibrate, then print',
-          body: 'Adjust the X/Y offset until it matches your printer, then print straight from the browser or export a PDF or standalone HTML file, for every document or only some.',
+          title: 'Print on top',
+          body: 'Nudge the offset until it matches your printer, then print directly or save a PDF.',
+          figure: 'The same receipt, filled in and stamped as paid',
         },
       ],
-      pdf: 'receipt.pdf, page 1',
-      detected: '6 fields detected',
-      figure:
-        'The same receipt in three states: the blank form PDF, the fields detected as placeholders, and the printed result after calibration.',
     },
     editor: {
+      label: 'Section 02 / Editor',
       title: 'This is the editor.',
-      body: 'One screen to lay out, fill and print. Everything you see runs in the browser.',
+      body: 'Lay out, fill and print, all on one screen.',
       notes: [
-        'Millimetre rulers on two sides of the canvas, with guides you add by clicking.',
-        'The form PDF sits under the canvas as a guide and is never printed.',
-        'A properties panel for the position, size, type and format of every element.',
+        {
+          title: 'Millimetre rulers',
+          body: 'Read positions along two sides of the paper. Click a ruler to add a guide.',
+        },
+        {
+          title: 'Drag or type',
+          body: 'Move text directly on the paper, or enter its X and Y.',
+        },
+        {
+          title: 'Fields, detected',
+          body: 'Boxes in the PDF are found automatically. You only review them.',
+        },
+        {
+          title: 'Merge a CSV',
+          body: 'One row of data becomes one document, up to 100 documents at once.',
+        },
       ],
-      alt: 'The Kartesian editor canvas: an F4 form from a PDF guide with a name, ID number and address already placed in their fields, and millimetre rulers along the edges.',
+      alt: 'The Kartesian editor with an A5 receipt open: the name, amount and date already sit in their fields, with millimetre rulers on two sides and a properties panel on the left.',
     },
     features: {
-      title: 'Built for work that has to fit to the millimetre.',
-      items: [
-        {
-          title: 'Any paper size',
-          body: 'A3, A4, A5, B5, F4, Letter, Legal or a custom size, in portrait or landscape. Shown in millimetres, inches or points.',
-        },
-        {
-          title: 'Visual editing',
-          body: 'Drag, resize from 8 handles, align and distribute, snap to a grid, use layers and groups, copy and paste between documents, with up to 50 steps of undo.',
-        },
-        {
-          title: 'Merge data from a CSV',
-          body: 'Each CSV row becomes a document. Format values right in the placeholder: currency, amounts in words, numbers, dates, capitals.',
-        },
-        {
-          title: 'Text that fits the box',
-          body: 'Left, centre or right alignment, letter and line spacing, one box per character for ID numbers, and shrink to fit so long values are never cut off.',
-        },
-        {
-          title: 'Barcodes, QR and marks',
-          body: 'Code 128, EAN-13 and QR codes that can be filled from data, plus ticks, crosses, lines and cover boxes for forms.',
-        },
-        {
-          title: 'Print, PDF or HTML',
-          body: 'Export a vector PDF without the print dialog, or print only some documents and page ranges.',
-        },
-        {
-          title: 'Workspaces and templates',
-          body: 'Keep separate workspaces for different jobs, and save layouts you reuse as templates.',
-        },
-        {
-          title: 'Optional field detection',
-          body: 'PDF.js runs in the browser. For scanned documents, install the local PyMuPDF or PaddleOCR service.',
-        },
-        {
-          title: 'Works offline',
-          body: 'After the first visit, the editor, PDF reader and fonts stay on your device. It can be installed as an app.',
-        },
-      ],
+      index: 'Section 03 / Features',
+      title: 'What it prints',
+      note: 'The barcode and QR code below are real, drawn by the same code as the editor.',
+      boxes: {
+        title: 'One digit, one box',
+        body: 'ID numbers, tax numbers and account numbers land in their own boxes.',
+      },
+      qr: {
+        title: 'QR',
+        body: 'It can hold something different on every sheet. This one opens the Kartesian source code.',
+        alt: 'QR code linking to the Kartesian repository on GitHub',
+      },
+      shrink: {
+        title: 'Text that shrinks to fit',
+        body: 'Long names still fit in the same field.',
+        examples: [
+          'Siti Aminah',
+          'Muhammad Rizky Pratama',
+          'Raden Ajeng Kusumawardhani Prameswari',
+        ],
+      },
+      barcode: {
+        title: 'Barcodes',
+        body: 'Code 128 and EAN-13, filled from your data.',
+        alt: 'Code 128 barcode containing R/0147',
+      },
+      marks: {
+        title: 'Marks and lines',
+        body: 'Ticks, crosses, dots, strike-through lines and cover boxes.',
+      },
       specs: [
-        { value: '0.1', unit: 'mm', label: 'placement precision' },
-        { value: '7', unit: '+ custom', label: 'paper sizes' },
-        { value: '±50', unit: 'mm', label: 'printer offset' },
-        { value: '100', unit: 'docs', label: 'per workspace' },
+        { label: 'Precision', value: '0.1 mm' },
+        { label: 'Paper', value: 'A3, A4, A5, B5, F4, Letter, Legal, custom' },
+        { label: 'Printer offset', value: '±50 mm' },
+        { label: 'Data formats', value: 'Rupiah, words, dates' },
+        { label: 'Guide PDF', value: 'Up to 25 MB, 50 pages' },
+        { label: 'Output', value: 'Print, PDF or HTML' },
+        { label: 'Layouts', value: 'Can be saved as templates' },
+        { label: 'Scans', value: 'Local OCR, optional' },
       ],
     },
     privacy: {
-      title: 'Your data never leaves your device.',
-      body: 'Customer details, ID numbers and amounts usually must not leave the office. Kartesian has no server to send them to.',
-      points: [
-        {
-          title: 'Stored locally.',
-          body: 'Workspaces, PDFs and images are kept in your browser’s IndexedDB. Download a backup at any time.',
-        },
-        {
-          title: 'One tab, one writer.',
-          body: 'If the editor is open in two tabs, the second becomes read-only so they never overwrite each other.',
-        },
-        {
-          title: 'Detection stays on your machine.',
-          body: 'The PyMuPDF and PaddleOCR services run on localhost, not in the cloud.',
-        },
+      label: 'Section 04 / Privacy',
+      title: 'Your data',
+      hollow: 'stays put.',
+      body: 'Names and amounts are opened, filled in and printed on your own computer. Kartesian has no server to receive them.',
+      facts: [
+        { label: 'Server', value: 'None' },
+        { label: 'Account', value: 'Not needed' },
+        { label: 'Internet', value: 'Once, at first' },
+        { label: 'Price', value: 'Free' },
       ],
-      alt: 'Illustration: an office service counter with a laser printer, a stack of forms, a rubber stamp and a calculator.',
-    },
-    cta: {
-      title: 'Set up your first layout.',
-      body: 'No sign-up needed. The editor opens right in your browser and saves to this device.',
     },
     footer: {
       license: 'Released under the Apache 2.0 licence.',
       label: 'Footer links',
       editor: 'Editor',
       source: 'Source code',
-      credits: 'Type: Archivo and IBM Plex Mono. Icons, photos and stamps made with Recraft.',
+      credits:
+        'Icons: Phosphor Icons (MIT). Type: Big Shoulders, Archivo, Space Grotesk and JetBrains Mono (OFL).',
     },
   },
 };

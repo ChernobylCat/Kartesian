@@ -4,7 +4,7 @@
 
 **A coordinate print editor in your browser.** Kartesian places text, images, barcodes, and QR codes on pre-printed forms or PDFs to within 0.1 mm. Lay a document out once, fill it for many records by hand or from a CSV file, then print straight from the browser or export a PDF. No server and no account: all data stays on the user's device.
 
-![The Kartesian editor canvas with a form and millimetre rulers](assets/landing/editor-light.jpg)
+![The Kartesian editor with a receipt, millimetre rulers and the properties panel](assets/landing/editor-en-1440.webp)
 
 The interface is available in Indonesian and English. The landing page is at `/` (Indonesian) and `/en/` (English), and the editor is at `/editor/`.
 
@@ -52,7 +52,7 @@ Kartesian is a **local-first** app built as a **Next.js static export** (`output
 - Only one tab can write to the workspace at a time. Other tabs become read-only so they never overwrite each other.
 - Field detection runs in the browser with PDF.js. An optional Python service (PyMuPDF/PaddleOCR) runs on `127.0.0.1`, not in the cloud.
 
-Stack: Next.js 16 (App Router), React 19, strict TypeScript, Zustand, Zod, Tailwind CSS v4, PDF.js, pdf-lib, qrcode-generator, driver.js, Vitest, and Playwright.
+Stack: Next.js 16 (App Router), React 19, strict TypeScript, Zustand, Zod, Tailwind CSS v4, PDF.js, pdf-lib, qrcode-generator, driver.js, Phosphor Icons, Vitest, and Playwright.
 
 ## Getting started
 
@@ -120,7 +120,7 @@ Run any script with `pnpm run <name>`. For `dev`, `build`, `start`, and `test`, 
 
 **`dev`** runs `node scripts/build/prepare-next.cjs && next dev --webpack`.
 
-`prepare-next.cjs` copies the assets the app needs into `public/`: icons, the showcase form, and landing screenshots from `assets/`, plus the PDF.js worker and cmaps, Ace Editor, the Plus Jakarta Sans font, and their licences from `node_modules/`. Next then runs in development mode on port 3000 with hot reload. The service worker is deliberately off in this mode.
+`prepare-next.cjs` copies the assets the app needs into `public/`: icons, the showcase form, and landing screenshots from `assets/`, plus the PDF.js worker and cmaps, Ace Editor, the Plus Jakarta Sans font, and their licences (with that of Phosphor Icons) from `node_modules/`. Next then runs in development mode on port 3000 with hot reload. The service worker is deliberately off in this mode.
 
 **`build`** runs `prepare-next.cjs`, then `next build --webpack`, then `scripts/build/build-offline.cjs`:
 
@@ -189,7 +189,7 @@ The same server is used by the E2E tests and the production container.
 
 **`generate:showcase`** runs `node scripts/tools/generate-showcase.cjs`, which re-renders the showcase guide form into `assets/doc_1/showcase.pdf` and `showcase-1.png`. This form is the "Showcase document" background option in the editor.
 
-**`capture:landing`** runs `node scripts/tools/capture-landing.cjs` after a `build`. It fills the editor with sample data and takes light and dark screenshots into `assets/landing/`. Run it when the editor's look changes, then `build` again.
+**`capture:landing`** runs `node scripts/tools/capture-landing.cjs` after a `build`. It prints the example receipt of the landing page to a PDF, opens it in the editor with sample data, and writes the screenshots and social previews for both languages into `assets/landing/`. Run it when the editor or the landing page changes, then `build` again.
 
 ### Security
 

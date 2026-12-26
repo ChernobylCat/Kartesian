@@ -5,6 +5,8 @@ function copy(source, target) {
   const from = path.join(root, source),
     to = path.join(root, target);
   fs.mkdirSync(path.dirname(to), { recursive: true });
+  // Start clean: a file removed from assets/ must not linger in public/ and the offline cache.
+  fs.rmSync(to, { recursive: true, force: true });
   fs.cpSync(from, to, { recursive: true });
 }
 copy('assets/icons', 'public/icons');
@@ -25,6 +27,7 @@ for (const [source, name] of [
   ['pdfjs-dist/LICENSE', 'PDFJS-LICENSE.txt'],
   ['ace-builds/LICENSE', 'ACE-LICENSE.txt'],
   ['@fontsource/plus-jakarta-sans/LICENSE', 'FONT-LICENSE.txt'],
+  ['@phosphor-icons/react/LICENSE', 'PHOSPHOR-LICENSE.txt'],
 ])
   if (fs.existsSync(path.join(root, 'node_modules', source)))
     copy(`node_modules/${source}`, `public/vendor/${name}`);
