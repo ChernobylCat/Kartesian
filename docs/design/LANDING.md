@@ -1,8 +1,9 @@
 # Desain landing page
 
-Catatan arah desain landing page (`/` berbahasa Inggris dan `/id/` berbahasa Indonesia) dan halaman 404. Baca ini sebelum mengubah
-tampilannya supaya keputusan berikutnya tetap konsisten. Versi sebelumnya ("satu proses cetak",
-dengan aset Recraft) ada di riwayat git pada commit `4a544e7`.
+Catatan arah desain landing page (`/` berbahasa Inggris dan `/id/` berbahasa Indonesia) dan
+halaman 404. Baca ini sebelum mengubah tampilannya supaya keputusan berikutnya tetap konsisten.
+Versi sebelumnya ("satu proses cetak", dengan aset Recraft) ada di riwayat git pada commit
+`4a544e7`.
 
 ## Brief
 
@@ -33,8 +34,10 @@ Grotesk dengan huruf kecil. Nominal dicetak paling besar, tanpa kotak.
 
 Dipilih dari tiga varian. Dua lainnya, "Kisi" dan "Blok", hanya ada sebagai draft.
 
-Deteksi kolom otomatis di editor tidak menemukan kolom di PDF kwitansi ini; pada kwitansi
-sebelumnya ada dua. Kolom di langkah 2 dan di tangkapan editor ditempatkan sendiri.
+Deteksi kolom otomatis di editor menemukan tiga kolom di PDF kwitansi ini, dalam kedua bahasa:
+"Diterima dari", "Uang sejumlah", dan "Untuk pembayaran". Nomor, jumlah, tanggal, centang, dan QR
+harus ditandai manual. Langkah 2 dan tangkapan editor menampilkan semua kolom karena posisinya
+ditulis di kode, bukan hasil deteksi.
 
 ## Sistem visual
 
