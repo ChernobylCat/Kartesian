@@ -9,6 +9,9 @@ import { t } from '@/i18n/core';
 const DETECTOR_WIDTH_MM = DETECTOR_SPACE.width;
 const DETECTOR_HEIGHT_MM = DETECTOR_SPACE.height;
 const DEFAULT_FONT_SIZE_PT = 11;
+/** The distance limits below were tuned on A4 and F4 pages, where one unit is about 1 mm. */
+const REFERENCE_PAGE_MM = { width: 210, height: 297 };
+const POINT_MM = 25.4 / 72;
 
 type Matrix6 = [number, number, number, number, number, number];
 
@@ -67,6 +70,23 @@ interface ViewportLike {
   width: number;
   height: number;
   convertToViewportPoint: (x: number, y: number) => [number, number];
+}
+
+interface PageStretch {
+  x: number;
+  y: number;
+}
+
+/**
+ * How many times longer a distance is in detector space than it would be on A4. Detector space
+ * stretches every page to one size, so on A5 landscape 1 mm down the page counts double. Distances
+ * are divided by this before they are compared with a limit. Pages of A4 or larger keep 1.
+ */
+function pageStretch(viewport: ViewportLike): PageStretch {
+  return {
+    x: Math.max(1, REFERENCE_PAGE_MM.width / (viewport.width * POINT_MM)),
+    y: Math.max(1, REFERENCE_PAGE_MM.height / (viewport.height * POINT_MM)),
+  };
 }
 
 interface CanvasRect {
@@ -347,11 +367,10 @@ export function mergeTextBoxes(items: unknown[] | undefined, viewport: ViewportL
 }
 
 function getPathBounds(
-  args: unknown[] | undefined,
+  rawBounds: ArrayLike<number> | null | undefined,
   matrix: Matrix6,
   viewport: ViewportLike,
 ): CanvasRect | null {
-  const rawBounds = args?.[2] as ArrayLike<number> | undefined;
   if (!rawBounds || rawBounds.length < 4) return null;
   const [rawX0 = 0, rawY0 = 0, rawX1 = 0, rawY1 = 0] = Array.from(rawBounds, Number);
   if (![rawX0, rawY0, rawX1, rawY1].every(Number.isFinite)) return null;
@@ -364,10 +383,105 @@ function getPathBounds(
   return normalizeViewportRect(corners, viewport);
 }
 
-interface VectorShape extends CanvasRect {
+/** Coordinates that follow each pdf.js path command: move, line, curve, quadratic curve, close. */
+const PATH_COMMAND_SIZES = [2, 2, 6, 4, 0];
+
+/** Bounds (min x, min y, max x, max y) of every separate piece of a pdf.js path. */
+function getSubpathBounds(path: unknown): number[][] {
+  // pdf.js replaces the numbers with a Path2D once it has drawn them.
+  if (!(path instanceof Float32Array) && !Array.isArray(path)) return [];
+  const pieces: { xs: number[]; ys: number[] }[] = [];
+  let index = 0;
+  while (index < path.length) {
+    const command = Number(path[index++]);
+    const size = PATH_COMMAND_SIZES[command];
+    if (size === undefined) return [];
+    if (command === 0 || !pieces.length) pieces.push({ xs: [], ys: [] });
+    const piece = pieces[pieces.length - 1]!;
+    for (const end = index + size; index < end; index += 2) {
+      piece.xs.push(Number(path[index]));
+      piece.ys.push(Number(path[index + 1]));
+    }
+  }
+  return pieces
+    .filter(({ xs }) => xs.length > 1) // a move alone draws nothing
+    .map(({ xs, ys }) => [
+      xs.reduce((a, b) => Math.min(a, b)),
+      ys.reduce((a, b) => Math.min(a, b)),
+      xs.reduce((a, b) => Math.max(a, b)),
+      ys.reduce((a, b) => Math.max(a, b)),
+    ]);
+}
+
+interface ShapeKind {
   horizontal: boolean;
   vertical: boolean;
   box: boolean;
+}
+
+interface VectorShape extends CanvasRect, ShapeKind {
+  /** One of several separate lines or boxes that the PDF draws as a single path. */
+  shared: boolean;
+}
+
+function classifyShape(rect: CanvasRect, stretch: PageStretch): ShapeKind {
+  return {
+    horizontal: rect.width >= 15 && rect.height <= 1.5,
+    vertical: rect.height >= 8 && rect.width <= 1.5,
+    box: rect.width >= 15 && rect.width <= 190 && rect.height >= 4 && rect.height / stretch.y <= 55,
+  };
+}
+
+/** Whether the pieces of a path together draw all four sides of its bounds. */
+function drawsOutline(whole: CanvasRect, pieces: CanvasRect[]): boolean {
+  const covers = (spans: [start: number, end: number][], start: number, length: number) => {
+    let reached = start;
+    spans
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([from, to]) => {
+        if (from <= reached + 0.5) reached = Math.max(reached, to);
+      });
+    return reached >= start + length - 0.5;
+  };
+  const near = (first: number, second: number) => Math.abs(first - second) <= 0.5;
+  const columns = (y: number) =>
+    pieces
+      .filter((piece) => near(piece.y, y) || near(piece.y + piece.height, y))
+      .map((piece): [number, number] => [piece.x, piece.x + piece.width]);
+  const rows = (x: number) =>
+    pieces
+      .filter((piece) => near(piece.x, x) || near(piece.x + piece.width, x))
+      .map((piece): [number, number] => [piece.y, piece.y + piece.height]);
+  return (
+    covers(columns(whole.y), whole.x, whole.width) &&
+    covers(columns(whole.y + whole.height), whole.x, whole.width) &&
+    covers(rows(whole.x), whole.y, whole.height) &&
+    covers(rows(whole.x + whole.width), whole.y, whole.height)
+  );
+}
+
+/**
+ * One PDF path can hold many separate lines or boxes, whose shared bounds say nothing about them.
+ * It is read as one shape only when its pieces form one: a box drawn as strokes, a comb box, a
+ * dashed line, a barcode.
+ */
+function getPathRects(
+  args: unknown[] | undefined,
+  matrix: Matrix6,
+  viewport: ViewportLike,
+  stretch: PageStretch,
+): CanvasRect[] {
+  const whole = getPathBounds(args?.[2] as ArrayLike<number> | undefined, matrix, viewport);
+  if (!whole) return [];
+  const pieces = getSubpathBounds((args?.[1] as unknown[] | undefined)?.[0])
+    .map((bounds) => getPathBounds(bounds, matrix, viewport))
+    .filter((rect): rect is CanvasRect => rect !== null);
+  if (pieces.length < 2 || drawsOutline(whole, pieces)) return [whole];
+  const separate = pieces.some((piece) => {
+    const { horizontal, box } = classifyShape(piece, stretch);
+    return horizontal || box;
+  });
+  return separate ? pieces : [whole];
 }
 
 export function extractVectorShapes(
@@ -379,6 +493,7 @@ export function extractVectorShapes(
   const stack: Matrix6[] = [];
   let matrix: Matrix6 = [...IDENTITY_MATRIX];
   const shapes: VectorShape[] = [];
+  const stretch = pageStretch(viewport);
   operatorList.fnArray.forEach((fn: number, index: number) => {
     const args = operatorList.argsArray?.[index] as unknown[] | undefined;
     if (fn === ops['save']) stack.push([...matrix]);
@@ -386,20 +501,19 @@ export function extractVectorShapes(
     else if (fn === ops['transform'] && args && args.length >= 6)
       matrix = multiplyTransform(matrix, args);
     else if (fn === ops['constructPath']) {
-      const rect = getPathBounds(args, matrix, viewport);
-      if (!rect) return;
-      const horizontal = rect.width >= 15 && rect.height <= 1.5;
-      const vertical = rect.height >= 8 && rect.width <= 1.5;
-      const box = rect.width >= 15 && rect.width <= 190 && rect.height >= 4 && rect.height <= 55;
-      const duplicate = shapes.some(
-        (shape) =>
-          Math.abs(shape.x - rect.x) <= 0.2 &&
-          Math.abs(shape.y - rect.y) <= 0.2 &&
-          Math.abs(shape.width - rect.width) <= 0.2 &&
-          Math.abs(shape.height - rect.height) <= 0.2,
-      );
-      if ((horizontal || vertical || box) && !duplicate)
-        shapes.push({ ...rect, horizontal, vertical, box });
+      const rects = getPathRects(args, matrix, viewport, stretch);
+      rects.forEach((rect) => {
+        const kind = classifyShape(rect, stretch);
+        if (!kind.horizontal && !kind.vertical && !kind.box) return;
+        const duplicate = shapes.some(
+          (shape) =>
+            Math.abs(shape.x - rect.x) <= 0.2 &&
+            Math.abs(shape.y - rect.y) <= 0.2 &&
+            Math.abs(shape.width - rect.width) <= 0.2 &&
+            Math.abs(shape.height - rect.height) <= 0.2,
+        );
+        if (!duplicate) shapes.push({ ...rect, ...kind, shared: rects.length > 1 });
+      });
     }
   });
   return shapes;
@@ -428,7 +542,7 @@ function deduplicateRects(rects: CanvasRect[], tolerance = 0.6): CanvasRect[] {
   return unique;
 }
 
-function deriveTableCells(shapes: VectorShape[]): CanvasRect[] {
+function deriveTableCells(shapes: VectorShape[], stretch: PageStretch): CanvasRect[] {
   const segmentGroups: { x: number; width: number; segments: VectorShape[] }[] = [];
   shapes
     .filter((shape) => shape.horizontal && shape.width >= 15)
@@ -452,7 +566,7 @@ function deriveTableCells(shapes: VectorShape[]): CanvasRect[] {
       const bottom = group.segments[index + 1];
       if (top && bottom) {
         const height = bottom.y - top.y;
-        if (height >= 3 && height <= 15) {
+        if (height >= 3 && height / stretch.y <= 15) {
           derived.push({
             x: group.x,
             y: top.y + top.height,
@@ -519,7 +633,7 @@ export function extractTableCandidates({
   pageNumber: number;
 }): Candidate[] {
   const shapes = extractVectorShapes(operatorList, viewport, ops);
-  const cells = deriveTableCells(shapes);
+  const cells = deriveTableCells(shapes, pageStretch(viewport));
   const textBoxes = extractTextBoxes(textContent?.items, viewport);
   const cellsWithText = cells.map((cell) => ({ ...cell, text: textInsideRect(cell, textBoxes) }));
   const pairs: {
@@ -632,6 +746,8 @@ function intersectsTableGrid(
   shapes: VectorShape[],
   textBoxes: TextBox[],
 ): boolean {
+  // How busy a page is does not depend on how many lines one path holds.
+  const separateShapes = shapes.filter((other) => !other.shared).length;
   if (shape.horizontal) {
     const y = shape.y + shape.height / 2;
     const intersections = shapes.filter(
@@ -643,7 +759,7 @@ function intersectsTableGrid(
         y <= other.y + other.height + 1,
     );
     if (intersections.length >= 2) return true;
-    const densePage = shapes.length >= 30;
+    const densePage = separateShapes >= 30;
     const stackedPeers = shapes.filter(
       (other) =>
         other !== shape &&
@@ -664,7 +780,7 @@ function intersectsTableGrid(
         Math.abs(other.y - shape.y) <= 1.5 &&
         Math.abs(other.height - shape.height) <= 2,
     );
-    if (peers.length >= (shapes.length >= 20 ? 1 : 2)) return true;
+    if (peers.length >= (separateShapes >= 20 ? 1 : 2)) return true;
   }
   return false;
 }
@@ -675,7 +791,44 @@ interface LabelCandidate {
   mode: string;
 }
 
-function findNearestLabel(shape: CanvasRect, textBoxes: TextBox[]): LabelCandidate | null {
+/** Texts next to or on top of a label that belong to it: a colon in its own column, a currency. */
+const LABEL_SUFFIX = /^[^\p{L}\p{N}]*(?:rp|idr|usd)?[^\p{L}\p{N}]*$/iu;
+
+/** Other printed text on the row of `label`: right above `shape`, no higher than the label. */
+function textOnLabelRow(shape: CanvasRect, label: TextBox, textBoxes: TextBox[]): TextBox[] {
+  return textBoxes.filter((text) => {
+    const centerY = text.y + text.height / 2;
+    return (
+      (text.x !== label.x || text.y !== label.y) &&
+      text.x < shape.x + shape.width &&
+      text.x + text.width > shape.x &&
+      centerY > label.y &&
+      centerY < shape.y
+    );
+  });
+}
+
+/** Whether the row of `label` has room for a value: nothing else is printed on it. */
+function isRowFree(shape: CanvasRect, label: TextBox, textBoxes: TextBox[]): boolean {
+  return textOnLabelRow(shape, label, textBoxes).every((other) => LABEL_SUFFIX.test(other.text));
+}
+
+/** Whether `label` can be a title, or the last line of a letterhead, over a rule. */
+function looksLikeHeading(label: TextBox, textBoxes: TextBox[], stretch: PageStretch): boolean {
+  if (label.height / stretch.y > 5) return true;
+  return textBoxes.some((text) => {
+    const gap = label.y - (text.y + text.height);
+    return (
+      gap > -label.height / 2 && gap <= label.height && horizontalOverlapRatio(text, label) > 0
+    );
+  });
+}
+
+function findNearestLabel(
+  shape: CanvasRect & { shared?: boolean },
+  textBoxes: TextBox[],
+  stretch: PageStretch,
+): LabelCandidate | null {
   const centerY = shape.y + shape.height / 2;
   const candidates: LabelCandidate[] = [];
   textBoxes.forEach((text) => {
@@ -684,18 +837,28 @@ function findNearestLabel(shape: CanvasRect, textBoxes: TextBox[]): LabelCandida
     const candidateText = { ...text, text: cleanText };
     const textRight = text.x + text.width;
     const textBottom = text.y + text.height;
-    const textCenterY = text.y + text.height / 2;
-    const leftGap = shape.x - textRight;
-    if (leftGap >= -2 && leftGap <= 30 && Math.abs(textCenterY - centerY) <= 7) {
+    const centerDistance = Math.abs(text.y + text.height / 2 - centerY) / stretch.y;
+    const leftGap = (shape.x - textRight) / stretch.x;
+    if (leftGap >= -2 && leftGap <= 30 && centerDistance <= 7) {
       candidates.push({
         text: candidateText,
-        score: Math.abs(textCenterY - centerY) + Math.max(0, leftGap) * 0.15,
+        score: centerDistance + Math.max(0, leftGap) * 0.15,
         mode: 'left',
       });
     }
-    const aboveGap = shape.y - textBottom;
-    const horizontalDistance = Math.abs(text.x - shape.x);
-    if (aboveGap >= -1 && aboveGap <= 10 && horizontalDistance <= 25) {
+    const unitsAbove = shape.y - textBottom;
+    const aboveGap = unitsAbove / stretch.y;
+    const horizontalDistance = Math.abs(text.x - shape.x) / stretch.x;
+    // `far` is over 4.5 mm on A5 landscape. That far up, and over lines that share a path, a text
+    // is as often a title or a table row as a label, so there it has to look like one.
+    const far = unitsAbove > 10;
+    if (
+      aboveGap >= -1 &&
+      aboveGap <= 10 &&
+      horizontalDistance <= 25 &&
+      (!(far || shape.shared) || isRowFree(shape, text, textBoxes)) &&
+      (!far || !looksLikeHeading(text, textBoxes, stretch))
+    ) {
       candidates.push({
         text: candidateText,
         score: 4 + Math.max(0, aboveGap) + horizontalDistance * 0.1,
@@ -704,21 +867,56 @@ function findNearestLabel(shape: CanvasRect, textBoxes: TextBox[]): LabelCandida
     }
     const textCenterX = text.x + text.width / 2;
     const shapeCenterX = shape.x + shape.width / 2;
+    const centerOffset = Math.abs(textCenterX - shapeCenterX) / stretch.x;
+    const shapeWidth = shape.width / stretch.x;
     if (
-      shape.width <= 90 &&
+      shapeWidth <= 90 &&
       SEMANTIC_SIGNATURE_LABEL.test(cleanText) &&
-      aboveGap > 10 &&
+      far &&
       aboveGap <= 50 &&
-      Math.abs(textCenterX - shapeCenterX) <= Math.max(18, shape.width * 0.45)
+      centerOffset <= Math.max(18, shapeWidth * 0.45)
     ) {
       candidates.push({
         text: candidateText,
-        score: 25 + aboveGap * 0.25 + Math.abs(textCenterX - shapeCenterX) * 0.1,
+        score: 25 + aboveGap * 0.25 + centerOffset * 0.1,
         mode: 'signature-above',
       });
     }
   });
   return candidates.sort((a, b) => a.score - b.score)[0] || null;
+}
+
+/** Where a value goes on a fill-in line. */
+function lineValueRect(
+  line: CanvasRect,
+  match: LabelCandidate | null,
+  textBoxes: TextBox[],
+  stretch: PageStretch,
+): CanvasRect {
+  const ascent = 4 * stretch.y;
+  const descent = stretch.y;
+  const right = line.x + line.width;
+  const label = match?.mode === 'above' ? match.text : null;
+  // Less than about one text line between the label and the line: the value cannot go under the
+  // label, so it goes to its right, on the same baseline.
+  if (
+    label &&
+    line.y - (label.y + label.height) < label.height * 1.6 &&
+    isRowFree(line, label, textBoxes)
+  ) {
+    const start = Math.max(
+      line.x,
+      ...[label, ...textOnLabelRow(line, label, textBoxes)].map(
+        (text) => text.x + text.width + 2 * stretch.x,
+      ),
+    );
+    if (right - start >= 20 * stretch.x) {
+      const top = Math.max(0, Math.min(line.y, label.y + label.height) - ascent);
+      return { x: start, y: top, width: right - start, height: line.y + descent - top };
+    }
+  }
+  const top = clamp(line.y - ascent, 0, DETECTOR_HEIGHT_MM - ascent);
+  return { x: line.x, y: top, width: line.width, height: ascent + descent };
 }
 
 function findInteriorLabel(shape: VectorShape, textBoxes: TextBox[]): string {
@@ -739,11 +937,15 @@ function findInteriorLabel(shape: VectorShape, textBoxes: TextBox[]): string {
   );
 }
 
-function findBoxInstructionLabel(shape: VectorShape, textBoxes: TextBox[]): string {
+function findBoxInstructionLabel(
+  shape: VectorShape,
+  textBoxes: TextBox[],
+  stretch: PageStretch,
+): string {
   if (!shape.box) return '';
   const nearby = textBoxes
     .filter((text) => {
-      const gap = shape.y - (text.y + text.height);
+      const gap = (shape.y - (text.y + text.height)) / stretch.y;
       return gap >= 0 && gap <= 15 && horizontalOverlapRatio(shape, text) >= 0.35;
     })
     .sort((a, b) => a.y - b.y)
@@ -762,6 +964,7 @@ export function extractTextCandidates({
   pageNumber: number;
 }): Candidate[] {
   const textBoxes = mergeTextBoxes(textContent?.items, viewport);
+  const stretch = pageStretch(viewport);
   const candidates: Candidate[] = [];
   (textContent?.items || []).forEach((item, itemIndex: number) => {
     const rawText = typeof item?.str === 'string' ? item.str : '';
@@ -785,7 +988,7 @@ export function extractTextCandidates({
           .split(/[_\uFF3F\uFE4F]{2,}|\s{2,}|[|]/)
           .pop(),
       );
-      const nearest = inlineLabel ? null : findNearestLabel(rect, textBoxes);
+      const nearest = inlineLabel ? null : findNearestLabel(rect, textBoxes, stretch);
       const label = inlineLabel || nearest?.text.text;
       if (!label) continue;
       candidates.push(
@@ -818,14 +1021,18 @@ export function extractVectorCandidates({
 }): Candidate[] {
   const shapes = extractVectorShapes(operatorList, viewport, ops);
   const textBoxes = mergeTextBoxes(textContent?.items, viewport);
+  const stretch = pageStretch(viewport);
   return shapes
     .filter(
       (shape) => (shape.horizontal || shape.box) && !intersectsTableGrid(shape, shapes, textBoxes),
     )
     .map((shape, index) => {
       const interiorLabel = findInteriorLabel(shape, textBoxes);
-      const instructionLabel = interiorLabel ? '' : findBoxInstructionLabel(shape, textBoxes);
-      const match = interiorLabel || instructionLabel ? null : findNearestLabel(shape, textBoxes);
+      const instructionLabel = interiorLabel
+        ? ''
+        : findBoxInstructionLabel(shape, textBoxes, stretch);
+      const match =
+        interiorLabel || instructionLabel ? null : findNearestLabel(shape, textBoxes, stretch);
       const label = interiorLabel || instructionLabel || match?.text.text;
       if (!label) return null;
       const matchInsideBox =
@@ -836,14 +1043,7 @@ export function extractVectorCandidates({
         match.text.y >= shape.y - 2 &&
         match.text.y + match.text.height <= shape.y + shape.height + 2;
       if (matchInsideBox && !SEMANTIC_SIGNATURE_LABEL.test(label)) return null;
-      const rect = shape.horizontal
-        ? {
-            x: shape.x,
-            y: clamp(shape.y - 4, 0, DETECTOR_HEIGHT_MM - 4),
-            width: shape.width,
-            height: 5,
-          }
-        : shape;
+      const rect = shape.horizontal ? lineValueRect(shape, match, textBoxes, stretch) : shape;
       const colonBonus = /[:：]\s*$/.test(match?.text.text || '') ? 0.05 : 0;
       const signatureMatch = interiorLabel || match?.mode === 'signature-above';
       return makeCandidate({
