@@ -306,4 +306,128 @@ describe('fill-in lines on real vector PDFs', () => {
       expect(field.right).toBeCloseTo(195, 0);
     });
   });
+
+  it.each([90, 180, 270] as const)(
+    'reads a page stored with /Rotate %i as shown',
+    async (rotate) => {
+      const upright = await scanForm(receipt);
+      const turned = await scanForm({ ...receipt, rotate });
+      expect(turned.map(({ label, source }) => [label, source])).toEqual(
+        ROWS.map((row) => [row.label, 'vector-line']),
+      );
+      turned.forEach((field, index) => {
+        for (const side of ['left', 'right', 'top', 'bottom'] as const)
+          expect(Math.abs(field[side] - upright[index]![side])).toBeLessThan(0.2);
+      });
+    },
+  );
+
+  it('does not read text along the side of the page as the label of a line', async () => {
+    const side = { text: 'Lembar arsip untuk bank', x: 9, y: 80, turn: 90 as const };
+    const lines = [40, 50, 60].map((y): Quad[] => [[15, y, 195, y]]);
+    expect(await scanForm({ ...A4, texts: [side], paths: lines })).toEqual([]);
+  });
+
+  describe('on a page with 30 or more shapes', () => {
+    // Short and long labels, so that the label of the next row can be closer than the right one.
+    const LABELS = [
+      ...['Nama', 'Tanggal lahir', 'NIK', 'Alamat tempat tinggal', 'RT / RW', 'Kelurahan'],
+      ...['Kota', 'Nomor telepon rumah', 'Email', 'Pendidikan terakhir', 'Agama', 'Pekerjaan'],
+      ...['Hobi', 'Nomor kartu keluarga', 'Suku', 'Status perkawinan'],
+    ];
+    const COLUMNS = [
+      { name: 'ayah', text: 17, from: 57, to: 102 },
+      { name: 'ibu', text: 112, from: 150, to: 195 },
+    ];
+
+    /** Two columns of 16 fill-in lines, each with its label on the left. */
+    function crowdedForm({ pitch = 7.5, drop = 1, value = '' } = {}) {
+      const rows = COLUMNS.flatMap(({ name, text, from, to }) =>
+        LABELS.map((label, index) => ({
+          label: `${label} ${name}`,
+          text,
+          from,
+          to,
+          baseline: 30 + index * pitch,
+          line: 30 + index * pitch + drop,
+        })),
+      );
+      return {
+        rows,
+        form: {
+          ...A4,
+          texts: rows.flatMap(({ label, text, from, baseline }) => [
+            { text: label, x: text, y: baseline, size: 8 },
+            ...(value ? [{ text: value, x: from + 2, y: baseline, size: 8 }] : []),
+          ]),
+          paths: rows.map(({ from, to, line }): Quad[] => [[from, line, to, line]]),
+        },
+      };
+    }
+
+    it.each([
+      ['7.5 mm apart', {}],
+      ['6 mm apart', { pitch: 6 }],
+      ['2 mm under the text', { drop: 2 }],
+      ['with a currency on the line', { value: 'Rp' }],
+    ])('finds fill-in lines %s', async (_, layout) => {
+      const { rows, form } = crowdedForm(layout);
+      const found = await scanForm(form);
+      expect(found).toHaveLength(rows.length);
+      rows.forEach((row) => {
+        const field = found.find(({ label }) => label === row.label);
+        expect(field, row.label).toBeDefined();
+        expect(field!.source).toBe('vector-line');
+        expect(Math.abs(field!.left - row.from)).toBeLessThan(0.5);
+        expect(Math.abs(field!.right - row.to)).toBeLessThan(0.5);
+        expect(Math.abs(field!.bottom - row.line)).toBeLessThan(1.5);
+      });
+    });
+
+    it('skips lines that already hold a value', async () => {
+      expect(await scanForm(crowdedForm({ value: 'Budi' }).form)).toEqual([]);
+    });
+
+    const ROW_LINES = Array.from({ length: 35 }, (_, index) => 30 + index * 7);
+
+    it.each([
+      [
+        'filled',
+        (y: number) => [
+          { text: 'Barang contoh', x: 18, y },
+          { text: 'Rp 10.000', x: 120, y },
+        ],
+      ],
+      ['with one filled column', (y: number) => [{ text: 'Barang contoh', x: 18, y }]],
+      ['blank, with row numbers on the left', (y: number) => [{ text: '7.', x: 8, y }]],
+    ])('does not turn the row lines of a data table into fields: %s', async (_, cells) => {
+      const found = await scanForm({
+        ...A4,
+        texts: ROW_LINES.slice(1).flatMap((y) => cells(y - 2)),
+        paths: ROW_LINES.map((y) => [[15, y, 195, y]]),
+      });
+      expect(found).toEqual([]);
+    });
+
+    it.each([
+      ['next to a filled cell', 15, [{ text: 'Barang contoh', x: 72 }]],
+      [
+        'after a row title and a filled cell',
+        80,
+        [
+          { text: 'Kayu', x: 68 },
+          { text: 'buah', x: 84 },
+        ],
+      ],
+    ])('does not turn a blank table cell into a field %s', async (_, from, cells) => {
+      // Each cell has a line of its own, and the rows are too high to be paired as table cells.
+      const lines = Array.from({ length: 16 }, (_, index) => 30 + index * 14.5);
+      const found = await scanForm({
+        ...A4,
+        texts: lines.slice(1, -1).flatMap((y) => cells.map((cell) => ({ ...cell, y: y - 2 }))),
+        paths: lines.flatMap((y): Quad[][] => [[[from, y, 100, y]], [[104, y, 195, y]]]),
+      });
+      expect(found).toEqual([]);
+    });
+  });
 });

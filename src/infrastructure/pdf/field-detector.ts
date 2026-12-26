@@ -286,6 +286,8 @@ export function extractAnnotationCandidates(
 
 interface TextBox extends CanvasRect {
   text: string;
+  /** Runs up or down the page as it is shown, such as an archive note along the edge. */
+  sideways?: boolean;
 }
 
 function textItemToCanvasBox(
@@ -306,16 +308,25 @@ function textItemToCanvasBox(
   const t3 = transform[3] ?? 0;
   const width = Math.max(Number(item.width) || 0, Math.hypot(t0, t1));
   const height = Math.max(Number(item.height) || 0, Math.hypot(t2, t3), 1);
+  // A page with /Rotate stores its text turned the other way, so the text may run in any direction.
+  // Its top is always a quarter turn from there: Type 3 fonts can report a height that points down.
+  const scale = Math.hypot(t0, t1);
+  const [alongX, alongY] = scale ? [t0 / scale, t1 / scale] : [1, 0];
+  const corner = (along: number, up: number): [number, number] => [
+    x + along * alongX - up * alongY,
+    y + along * alongY + up * alongX,
+  ];
   const rect = normalizeViewportRect(
-    [
-      [x, y],
-      [x + width, y],
-      [x, y + height],
-      [x + width, y + height],
-    ],
+    [corner(0, 0), corner(width, 0), corner(0, height), corner(width, height)],
     viewport,
   );
-  return { ...rect, text: preserveText ? item.str : item.str.trim() };
+  const [startX, startY] = viewport.convertToViewportPoint(...corner(0, 0));
+  const [endX, endY] = viewport.convertToViewportPoint(...corner(width, 0));
+  return {
+    ...rect,
+    text: preserveText ? item.str : item.str.trim(),
+    sideways: Math.abs(endY - startY) > Math.abs(endX - startX),
+  };
 }
 
 export function extractTextBoxes(items: unknown[] | undefined, viewport: ViewportLike): TextBox[] {
@@ -326,7 +337,8 @@ export function extractTextBoxes(items: unknown[] | undefined, viewport: Viewpor
 }
 
 export function mergeTextBoxes(items: unknown[] | undefined, viewport: ViewportLike): TextBox[] {
-  const boxes = extractTextBoxes(items, viewport);
+  // Text that runs up or down the page is not part of any row, so it labels nothing.
+  const boxes = extractTextBoxes(items, viewport).filter((box) => !box.sideways);
   const lines: { boxes: TextBox[]; centerY: number; right: number }[] = [];
   boxes.forEach((box) => {
     const centerY = box.y + box.height / 2;
@@ -741,10 +753,54 @@ function hasTextOnBorder(shape: VectorShape, textBoxes: TextBox[]): boolean {
   return overlap >= Math.max(8, shape.width * 0.22);
 }
 
+/** Whether `text` stands on `line`: its baseline is on the line or just above it. */
+function standsOnLine(text: TextBox, line: CanvasRect, stretch: PageStretch): boolean {
+  const gap = (line.y + line.height / 2 - (text.y + text.height)) / stretch.y;
+  return gap >= -1 && gap <= 3.5;
+}
+
+/** Texts that can be the label of `line` because they end left of it, on the same row. */
+function rowLabels(line: CanvasRect, textBoxes: TextBox[], stretch: PageStretch): TextBox[] {
+  return textBoxes.filter((text) => {
+    const gap = (line.x - (text.x + text.width)) / stretch.x;
+    return (
+      gap >= -2 &&
+      gap <= 30 &&
+      standsOnLine(text, line, stretch) &&
+      !LABEL_SUFFIX.test(text.text) &&
+      Boolean(cleanVectorLabel(text.text))
+    );
+  });
+}
+
+/**
+ * Whether `line` is a fill-in line and not the edge of a table row: it has a label on its left and
+ * nothing printed on it. If the nearest text on the left stands on a line itself, it is a cell.
+ */
+function isLabelledLine(
+  line: VectorShape,
+  shapes: VectorShape[],
+  textBoxes: TextBox[],
+  stretch: PageStretch,
+): boolean {
+  const label = rowLabels(line, textBoxes, stretch).sort(
+    (a, b) => b.x + b.width - (a.x + a.width),
+  )[0];
+  if (!label || !isRowFree(line, label, textBoxes)) return false;
+  return !shapes.some(
+    (other) =>
+      other !== line &&
+      other.horizontal &&
+      horizontalOverlapRatio(other, label) > 0 &&
+      standsOnLine(label, other, stretch),
+  );
+}
+
 function intersectsTableGrid(
   shape: VectorShape,
   shapes: VectorShape[],
   textBoxes: TextBox[],
+  stretch: PageStretch,
 ): boolean {
   // How busy a page is does not depend on how many lines one path holds.
   const separateShapes = shapes.filter((other) => !other.shared).length;
@@ -770,7 +826,9 @@ function intersectsTableGrid(
         Math.abs(other.x - shape.x) <= 3 &&
         Math.abs(other.width - shape.width) <= 6,
     );
-    if (densePage && (stackedPeers.length >= 3 || hasTextOnBorder(shape, textBoxes))) return true;
+    if (densePage && hasTextOnBorder(shape, textBoxes)) return true;
+    if (densePage && stackedPeers.length >= 3 && !isLabelledLine(shape, shapes, textBoxes, stretch))
+      return true;
   }
   if (shape.box) {
     const peers = shapes.filter(
@@ -825,21 +883,28 @@ function looksLikeHeading(label: TextBox, textBoxes: TextBox[], stretch: PageStr
 }
 
 function findNearestLabel(
-  shape: CanvasRect & { shared?: boolean },
+  shape: CanvasRect & { shared?: boolean; horizontal?: boolean },
   textBoxes: TextBox[],
   stretch: PageStretch,
 ): LabelCandidate | null {
   const centerY = shape.y + shape.height / 2;
+  // A line lies under its row, so with little room between rows the next label is as close.
+  const onRow = shape.horizontal ? rowLabels(shape, textBoxes, stretch) : [];
   const candidates: LabelCandidate[] = [];
   textBoxes.forEach((text) => {
     const cleanText = cleanVectorLabel(text.text);
-    if (!cleanText) return;
+    if (!cleanText || (onRow.length && LABEL_SUFFIX.test(text.text))) return;
     const candidateText = { ...text, text: cleanText };
     const textRight = text.x + text.width;
     const textBottom = text.y + text.height;
     const centerDistance = Math.abs(text.y + text.height / 2 - centerY) / stretch.y;
     const leftGap = (shape.x - textRight) / stretch.x;
-    if (leftGap >= -2 && leftGap <= 30 && centerDistance <= 7) {
+    if (
+      leftGap >= -2 &&
+      leftGap <= 30 &&
+      centerDistance <= 7 &&
+      (!onRow.length || onRow.includes(text))
+    ) {
       candidates.push({
         text: candidateText,
         score: centerDistance + Math.max(0, leftGap) * 0.15,
@@ -969,7 +1034,7 @@ export function extractTextCandidates({
   (textContent?.items || []).forEach((item, itemIndex: number) => {
     const rawText = typeof item?.str === 'string' ? item.str : '';
     const box = textItemToCanvasBox(item, viewport, { preserveText: true });
-    if (!box || !rawText) return;
+    if (!box || box.sideways || !rawText) return;
     for (const match of rawText.matchAll(
       /[_\uFF3F\uFE4F]{2,}(?:\s*[\/.-]\s*[_\uFF3F\uFE4F]{2,})*/g,
     )) {
@@ -1024,7 +1089,8 @@ export function extractVectorCandidates({
   const stretch = pageStretch(viewport);
   return shapes
     .filter(
-      (shape) => (shape.horizontal || shape.box) && !intersectsTableGrid(shape, shapes, textBoxes),
+      (shape) =>
+        (shape.horizontal || shape.box) && !intersectsTableGrid(shape, shapes, textBoxes, stretch),
     )
     .map((shape, index) => {
       const interiorLabel = findInteriorLabel(shape, textBoxes);

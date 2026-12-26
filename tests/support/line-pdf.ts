@@ -3,18 +3,38 @@ export type Quad = [number, number, number, number];
 export type LineForm = {
   width: number;
   height: number;
-  /** `y` is the baseline; `size` is in points. */
-  texts: { text: string; x: number; y: number; size?: number }[];
+  /** `y` is the baseline; `size` is in points; `turn` 90 writes the text upwards. */
+  texts: { text: string; x: number; y: number; size?: number; turn?: 90 }[];
   /** Each entry is one PDF path; its lines are x1, y1, x2, y2. */
   paths: Quad[][];
   /** Each entry is one PDF path; its boxes are x, y, width, height. */
   boxes?: Quad[][];
+  /**
+   * Stores the page turned, with a `/Rotate` that turns it back. All other values stay as they
+   * are on the page that the reader sees.
+   */
+  rotate?: 0 | 90 | 180 | 270;
 };
 
-export function linePdf({ width, height, texts, paths, boxes = [] }: LineForm): Uint8Array {
+export function linePdf({
+  width,
+  height,
+  texts,
+  paths,
+  boxes = [],
+  rotate = 0,
+}: LineForm): Uint8Array {
   const pt = (mm: number) => Number(((mm * 72) / 25.4).toFixed(3));
   const up = (y: number) => pt(height - y);
+  const [storedWidth, storedHeight] = rotate % 180 ? [height, width] : [width, height];
+  const turn = {
+    0: '1 0 0 1 0 0',
+    90: `0 1 -1 0 ${pt(height)} 0`,
+    180: `-1 0 0 -1 ${pt(width)} ${pt(height)}`,
+    270: `0 -1 1 0 0 ${pt(width)}`,
+  }[rotate];
   const content = [
+    `${turn} cm`,
     `${pt(0.25)} w`,
     ...paths.map(
       (path) =>
@@ -25,13 +45,14 @@ export function linePdf({ width, height, texts, paths, boxes = [] }: LineForm): 
         `${path.map(([x, y, w, h]) => `${pt(x)} ${up(y + h)} ${pt(w)} ${pt(h)} re`).join(' ')} S`,
     ),
     ...texts.map(
-      ({ text, x, y, size = 11 }) => `BT /F1 ${size} Tf ${pt(x)} ${up(y)} Td (${text}) Tj ET`,
+      ({ text, x, y, size = 11, turn: side }) =>
+        `BT /F1 ${size} Tf ${side ? '0 1 -1 0' : '1 0 0 1'} ${pt(x)} ${up(y)} Tm (${text}) Tj ET`,
     ),
   ].join('\n');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(width)} ${pt(height)}] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(storedWidth)} ${pt(storedHeight)}] /Rotate ${rotate} /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>`,
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
