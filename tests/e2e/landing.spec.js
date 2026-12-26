@@ -30,7 +30,7 @@ test('English landing page and editor, with the choice remembered', async ({ pag
   await expect(
     page.getByRole('heading', { level: 1, name: 'Every value lands in its box.' }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Open the editor' }).first().click();
+  await page.getByRole('link', { name: 'Open editor' }).first().click();
   await expect(page.getByText('Saved on this device')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Document canvas' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -59,6 +59,60 @@ test('English error messages and number formatting in the editor', async ({ page
   await expect(
     page.getByText('Legal · 215.9 × 355.6 mm · Click a ruler to add a guide'),
   ).toBeVisible();
+});
+
+test('the example receipt can be filled in, knocked off register and reset', async ({ page }) => {
+  await page.goto('/');
+  const example = page.getByRole('group', { name: 'Coba isi kwitansi contoh' });
+  const receipt = example.getByRole('img', { name: /Kwitansi contoh/ });
+  const codes = receipt.locator('path[transform]');
+  await example.getByLabel('Nama').fill('Siti Rahmawati');
+  await example.getByLabel('Nominal').fill('Rp 12.400.000');
+  await expect(example.getByLabel('Nominal')).toHaveValue('12400000');
+  await expect(receipt).toHaveAccessibleName(/Siti Rahmawati, Rp 12\.400\.000/);
+  await expect(receipt).toContainText('Dua Belas Juta Empat Ratus Ribu Rupiah');
+
+  await expect(example.getByRole('status')).toHaveText('Pas di kolom');
+  await example.getByRole('button', { name: 'Tambah Offset X' }).click();
+  await example.getByRole('button', { name: 'Kurangi Offset Y' }).click();
+  await expect(example.getByRole('status')).toHaveText('Meleset +0,5 / −0,5 mm');
+
+  await expect(codes).toHaveCount(1);
+  await example.getByRole('button', { name: 'Barcode' }).click();
+  await expect(codes).toHaveCount(2);
+
+  await example.getByRole('button', { name: 'Ulang' }).click();
+  await expect(example.getByRole('status')).toHaveText('Pas di kolom');
+  await expect(example.getByLabel('Nama')).toHaveValue('Budi Santoso');
+  await expect(codes).toHaveCount(1);
+});
+
+test('what is typed before the scripts load ends up on the receipt', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const example = page.getByRole('group', { name: 'Coba isi kwitansi contoh' });
+  await example.getByLabel('Nama').fill('Siti Rahmawati');
+  await example.getByLabel('Nominal').fill('Rp 12.400.000');
+  release();
+  await expect(example.getByRole('img')).toHaveAccessibleName(/Siti Rahmawati, Rp 12\.400\.000/);
+  await expect(example.getByLabel('Nominal')).toHaveValue('12400000');
+});
+
+test('the phone menu leads to a section and closes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'Fitur' });
+  await expect(link).toBeHidden();
+  await page.locator('summary').click();
+  await link.click();
+  await expect(page).toHaveURL(/#features$/);
+  await expect(link).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Yang bisa dicetak' })).toBeInViewport();
 });
 
 test('landing pages have no horizontal overflow on a phone', async ({ page }) => {

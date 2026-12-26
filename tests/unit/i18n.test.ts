@@ -31,20 +31,22 @@ describe('dictionaries', () => {
         : value && typeof value === 'object'
           ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, shape(entry)]))
           : typeof value;
-    // The example CSV rows name their columns in each language ({{nama}}, {{name}}).
-    const withoutRows = (copy: typeof LANDING.id) => ({
+    // The example row names its columns in each language ({{nama}}, {{name}}).
+    const withoutExample = (copy: typeof LANDING.id) => ({
       ...copy,
-      receipt: { ...copy.receipt, rows: copy.receipt.rows.length },
+      receipt: { ...copy.receipt, example: Object.keys(copy.receipt.example).length },
     });
-    expect(shape(withoutRows(LANDING.en))).toEqual(shape(withoutRows(LANDING.id)));
+    expect(shape(withoutExample(LANDING.en))).toEqual(shape(withoutExample(LANDING.id)));
   });
 
-  it('fills every placeholder of the landing receipt from its example rows', async () => {
+  it('fills every placeholder of the landing receipt from its example row', async () => {
     const { placeholderKeys, normalizeKey } = await import('@/domain/merge/placeholders');
     for (const copy of Object.values(LANDING)) {
-      const keys = Object.values(copy.receipt.fields).flatMap(placeholderKeys);
-      for (const row of copy.receipt.rows)
-        expect(Object.keys(row).map(normalizeKey)).toEqual(expect.arrayContaining(keys));
+      const { fields, example, inputs } = copy.receipt;
+      const keys = Object.values(fields).flatMap(placeholderKeys);
+      const columns = Object.keys(example).map(normalizeKey);
+      expect(columns).toEqual(expect.arrayContaining(keys));
+      expect(columns).toEqual(expect.arrayContaining(Object.values(inputs)));
     }
   });
 });

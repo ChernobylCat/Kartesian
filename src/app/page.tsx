@@ -1,7 +1,8 @@
 import LandingPage from '@/features/landing/LandingPage';
-import { landingMetadata } from '@/features/landing/metadata';
+import { landingMetadata, landingViewport } from '@/features/landing/metadata';
 
 export const metadata = landingMetadata('id');
+export const viewport = landingViewport;
 
 export default function Home() {
   return <LandingPage locale="id" />;

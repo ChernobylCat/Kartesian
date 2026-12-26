@@ -1,1425 +1,1369 @@
 /*
- * Landing page. Every rule is scoped to .landing so nothing leaks into the editor.
- * Concept and system: docs/design/LANDING.md. Paper is always paper: sheets keep their
- * light colours in dark mode, only the desk around them changes.
+ * Landing page in the Kookamori Print style: two inks on paper, plates slightly off register.
+ * Every rule is scoped to .landing so nothing leaks into the editor. Red is the pre-printed
+ * form, black is the data. Rules and reasons: docs/design/LANDING.md.
  */
 @font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('/assets/landing/fonts/big-shoulders-display-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Archivo';
-  src: url('/assets/landing/fonts/archivo-400_800-normal.woff2') format('woff2');
-  font-weight: 400 800;
-  font-stretch: 75% 125%;
-  font-style: normal;
+  src: url('/assets/landing/fonts/archivo-variable.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
-/* While Archivo loads, a narrow system face keeps the condensed headings close to their final width. */
 @font-face {
-  font-family: 'Archivo Narrow Fallback';
+  font-family: 'Space Grotesk';
+  src: url('/assets/landing/fonts/space-grotesk-variable.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/assets/landing/fonts/jetbrains-mono-variable.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+/* While Big Shoulders loads, a narrow system face keeps headlines close to their final width. */
+@font-face {
+  font-family: 'Loud Fallback';
   src:
-    local('Arial Narrow'), local('ArialNarrow'), local('Roboto Condensed'),
-    local('RobotoCondensed-Regular'), local('Liberation Sans Narrow'),
-    local('DejaVu Sans Condensed');
+    local('Impact'), local('Arial Narrow Bold'), local('ArialNarrow-Bold'),
+    local('Roboto Condensed Bold'), local('RobotoCondensed-Bold'),
+    local('Liberation Sans Narrow Bold');
 }
-@font-face {
-  font-family: 'Plex Mono';
-  src: url('/assets/landing/fonts/plex-mono-400-normal.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Plex Mono';
-  src: url('/assets/landing/fonts/plex-mono-500-normal.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
+
+body:has(> .landing),
+body:has(.landing) {
+  background: #f7f6f2;
 }
 
 .landing {
-  --ground: #f1f2ee;
-  --paper: #ffffff;
-  --ink: #121417;
-  --muted: #565c63;
-  --line: rgb(18 20 23 / 0.14);
-  --line-strong: rgb(18 20 23 / 0.32);
-  --form-ui: #2b5fc7;
-  --stamp-ui: #b5126f;
-  /* Inside a sheet these never change. */
-  --sheet-ink: #121417;
-  --form: #2b5fc7;
-  --form-hatch: #c7d6f2;
-  --stamp: #b5126f;
-  --sheet-shadow: 0 1px 0 rgb(18 20 23 / 0.05), 0 26px 50px -26px rgb(18 20 23 / 0.32);
+  /* Kookamori Print tokens, red plate. */
+  --print: #f7f6f2;
+  --ink: #111113;
+  --red: #e10600;
+  --signal: #ffc800;
+  --fold: #b9b3a5;
+  --leader: #8a857a;
+  --stone: #5a5a57;
+  --ash: #a8a8a3;
+  --panel: #ffffff;
+  --focus: var(--ink);
+  /* The two plates of an icon: the line and what is printed behind it. */
+  --line-plate: var(--ink);
+  --fill-plate: var(--red);
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-loud: 'Big Shoulders Display', 'Loud Fallback', 'Arial Narrow', sans-serif;
+  --font-body: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ease: cubic-bezier(0.7, 0, 0.1, 1);
+  --gutter: 40px;
 
-  --register: cubic-bezier(0.16, 1, 0.3, 1);
-  --thunk: cubic-bezier(0.2, 0, 0, 1);
-  --f-text: 'Archivo', 'Segoe UI', system-ui, sans-serif;
-  --f-display: 'Archivo', 'Archivo Narrow Fallback', 'Segoe UI', system-ui, sans-serif;
-  --f-mono: 'Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  --gutter: clamp(16px, 2.4vw, 32px);
-  --max: 1320px;
-  --header: 64px;
-  --t-mega: clamp(3.25rem, 1rem + 6vw, 7rem);
-  --t-xl: clamp(2.25rem, 1.1rem + 3.4vw, 4.5rem);
-  --t-l: clamp(1.5rem, 1.15rem + 1.2vw, 2.125rem);
-  --t-m: clamp(1.125rem, 1.02rem + 0.4vw, 1.3125rem);
-  --t-body: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
-
-  min-height: 100vh;
-  background: var(--ground);
-  color: var(--ink);
-  font-family: var(--f-text);
-  font-size: var(--t-body);
-  line-height: 1.55;
-  font-stretch: 100%;
-  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
   overflow-x: clip;
+  min-height: 100vh;
+  background-color: var(--print);
+  background-image: radial-gradient(rgb(17 17 19 / 0.07) 0.7px, transparent 1px);
+  background-size: 4px 4px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  text-size-adjust: 100%;
 }
-@media (prefers-color-scheme: dark) {
-  .landing {
-    --ground: #0e1012;
-    --ink: #e9ebe7;
-    --muted: #9ba1a8;
-    --line: rgb(233 235 231 / 0.14);
-    --line-strong: rgb(233 235 231 / 0.34);
-    --form-ui: #8fb0f5;
-    --stamp-ui: #ff7ab8;
-    --sheet-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 30px 60px -30px rgb(0 0 0 / 0.95);
-    color-scheme: dark;
-  }
+.landing :where(p, h1, h2, h3, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
 }
-html:has(.landing) {
-  scroll-padding-top: 80px;
+.landing :where(ul, ol) {
+  list-style: none;
 }
-
-.landing ::selection {
-  background: color-mix(in srgb, var(--stamp-ui) 26%, transparent);
+.landing :where(p) {
+  text-wrap: pretty;
 }
-.landing a {
+.landing :where(a) {
   color: inherit;
 }
 .landing :focus-visible {
-  outline: 2px solid var(--stamp-ui);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-.landing h1,
-.landing h2,
-.landing h3 {
-  text-wrap: balance;
+.landing section[id] {
+  scroll-margin-top: 0;
 }
-.landing p {
-  text-wrap: pretty;
-}
-
-.lp-skip {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  height: var(--header);
-  padding-inline: var(--gutter);
-  background: var(--ink);
-  color: var(--ground) !important;
-  font-weight: 650;
-  translate: 0 -100%;
-}
-.lp-skip:focus {
-  translate: 0 0;
-}
-.lp-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Shared frame: 12 columns hung from the same gutters. */
-.lp-nav,
-.lp-hero,
-.lp-ruler,
-.lp-section,
-.lp-privacy-inner,
-.lp-cta,
-.lp-footer {
-  width: 100%;
-  max-width: calc(var(--max) + 2 * var(--gutter));
+.lp-wrap {
+  max-width: 1440px;
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
-
-/* Display type: condensed like the title line of a printed form. */
-.lp-display {
-  font-family: var(--f-display);
-  font-size: var(--t-mega);
-  font-weight: 780;
-  font-stretch: 75%;
-  line-height: 0.9;
-  letter-spacing: -0.012em;
-  margin-left: -0.04em;
+.lp-section {
+  padding-block: 96px 112px;
 }
-.lp-heading {
-  font-family: var(--f-display);
-  max-width: 17em;
-  font-size: var(--t-xl);
-  font-weight: 760;
-  font-stretch: 75%;
-  line-height: 0.96;
-  letter-spacing: -0.008em;
+.lp-fold {
+  border-top: 1px dashed var(--fold);
 }
 
-/* Navigation */
-.lp-nav {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  height: var(--header);
-  isolation: isolate;
-  view-transition-name: lp-nav;
-}
-.lp-nav::before {
-  content: '';
-  position: absolute;
-  inset: 0 -100vmax;
-  z-index: -1;
-  background: var(--ground);
-  border-bottom: 1px solid var(--line);
-}
-.lp-nav nav {
-  display: flex;
-  gap: 28px;
-  margin-left: auto;
-  font-size: 15px;
-}
-.lp-navlink {
-  position: relative;
-  padding-block: 6px;
-  text-decoration: none;
-}
-/* A fill-in line, the kind printed under a form field, draws in under the link. */
-.lp-navlink::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1px;
-  border-bottom: 2px dotted var(--stamp-ui);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.45s var(--register);
-}
-.lp-navlink:focus-visible::after {
-  clip-path: inset(0);
-}
-@media (hover: hover) {
-  .lp-navlink:hover::after {
-    clip-path: inset(0);
-  }
-}
-.lp-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 760;
-  font-size: 18px;
-  font-stretch: 100%;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-.lp-nav > .lp-brand span {
-  position: relative;
-}
-.lp-nav > .lp-brand span::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -5px;
-  border-bottom: 2px dotted var(--stamp-ui);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.45s var(--register);
-}
-.lp-nav > .lp-brand:focus-visible span::after {
-  clip-path: inset(0);
-}
-@media (hover: hover) {
-  .lp-nav > .lp-brand:hover span::after {
-    clip-path: inset(0);
-  }
-  .lp-nav > .lp-brand:hover .lp-logo-mark {
-    translate: 2px 0;
-  }
-}
-.lp-logo-mark {
-  transition: translate 0.35s var(--register);
-}
-.lp-brand--quiet {
-  font-size: 15px;
-}
-.lp-logo-mark {
-  width: 28px;
-  height: 28px;
-  color: var(--form-ui);
-}
-.lp-language {
-  padding-block: 6px;
-  color: var(--muted) !important;
-  font-size: 15px;
-  white-space: nowrap;
-  text-decoration: none;
-}
-@media (hover: hover) {
-  .lp-language:hover {
-    color: var(--ink) !important;
-  }
-}
+/* ---------- Type ---------- */
 
-/* Buttons: four registration corners slide in and lock onto the button. */
-.lp-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 22px;
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--ground) !important;
-  font-size: 16px;
-  font-weight: 650;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: scale 0.2s var(--register);
+.lp-loud {
+  font-family: var(--font-loud);
+  font-weight: 800;
+  line-height: 0.92;
+  text-transform: uppercase;
+  text-wrap: balance;
 }
-.lp-button svg {
-  transition: translate 0.35s var(--register);
-}
-.lp-button--small {
-  min-height: 40px;
-  padding: 0 14px;
-  font-size: 14px;
-}
-.lp-button--ghost {
-  border-color: var(--line-strong);
-  background: transparent;
-  color: var(--ink) !important;
-}
-.lp-marks {
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-}
-.lp-marks i {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 0 solid var(--stamp-ui);
-  opacity: 0;
-  transition:
-    translate 0.4s var(--register),
-    opacity 0.2s linear;
-}
-.lp-marks i:nth-child(1) {
-  left: 0;
-  top: 0;
-  border-width: 2px 0 0 2px;
-  translate: -6px -6px;
-}
-.lp-marks i:nth-child(2) {
-  right: 0;
-  top: 0;
-  border-width: 2px 2px 0 0;
-  translate: 6px -6px;
-}
-.lp-marks i:nth-child(3) {
-  right: 0;
-  bottom: 0;
-  border-width: 0 2px 2px 0;
-  translate: 6px 6px;
-}
-.lp-marks i:nth-child(4) {
-  left: 0;
-  bottom: 0;
-  border-width: 0 0 2px 2px;
-  translate: -6px 6px;
-}
-.lp-button:focus-visible,
-.lp-pause:focus-visible {
-  outline-offset: 2px;
-}
-.lp-button:focus-visible .lp-marks i,
-.lp-button:active .lp-marks i,
-.lp-pause:focus-visible .lp-marks i,
-.lp-pause:active .lp-marks i {
-  opacity: 1;
-  translate: 0 0;
-}
-.lp-button:focus-visible svg {
-  translate: 4px 0;
-}
-.lp-button:active {
-  scale: 0.98;
-}
-@media (hover: hover) {
-  .lp-button:hover .lp-marks i,
-  .lp-pause:hover .lp-marks i {
-    opacity: 1;
-    translate: 0 0;
-  }
-  .lp-button:hover svg {
-    translate: 4px 0;
-  }
-  .lp-button--ghost:hover {
-    border-color: var(--ink);
-  }
-}
-
-/* Hero */
-.lp-hero {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  align-items: center;
-  min-height: min(calc(100svh - var(--header)), 800px);
-  padding-block: clamp(40px, 6vw, 88px) clamp(40px, 5vw, 72px);
-}
-.lp-hero-copy {
-  grid-column: 1 / span 6;
+.lp-label,
+.lp-field-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 .lp-label {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: clamp(20px, 2.4vw, 32px);
-  color: var(--muted);
-  font-family: var(--f-mono);
-  font-size: 13px;
-  letter-spacing: 0.01em;
 }
-.lp-glyph {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--stamp-ui);
-  stroke-width: 1.4;
-}
-.lp-hero h1 {
-  margin-bottom: clamp(24px, 2.6vw, 36px);
-}
-.lp-word {
+.lp-kicker {
   display: inline-block;
-  animation: lp-word 1s var(--register) both;
-  animation-delay: calc(var(--i) * 70ms + 80ms);
-}
-/* Each word prints a little off, with a stamp-coloured ghost, and slides into register. */
-@keyframes lp-word {
-  from {
-    opacity: 0;
-    translate: 0.07em -0.06em;
-    text-shadow: 0.06em 0.05em 0 color-mix(in srgb, var(--stamp-ui) 55%, transparent);
-  }
-  30% {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-    text-shadow: 0 0 0 transparent;
-  }
+  padding: 5px 10px;
+  background: var(--ink);
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 .lp-lede {
-  max-width: 34em;
-  margin-bottom: 32px;
-  color: var(--muted);
-  font-size: var(--t-m);
-  line-height: 1.5;
+  font-size: 18px;
 }
-.lp-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 24px;
+/* Sized in cqi so the longest line fills the column; --line is its width in em. */
+.lp-headline {
+  font-family: var(--font-loud);
+  font-size: min(calc(98cqi / var(--line)), 136px);
+  font-weight: 800;
+  line-height: 0.88;
+  text-transform: uppercase;
+  text-shadow: 0.031em 0.023em 0 color-mix(in srgb, var(--red) 35%, transparent);
 }
-.lp-meta {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.lp-run {
-  grid-column: 7 / -1;
-  margin: 0;
-}
-
-/* The receipt (shared by the hero and "How it works"). */
-.rs {
-  position: relative;
-  aspect-ratio: 210 / 148;
-  background: var(--paper);
-  box-shadow: var(--sheet-shadow);
-}
-.rs-svg {
+.lp-headline > span {
   display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  white-space: nowrap;
 }
-.rs-paper {
-  fill: #fff;
+.lp-headline > [data-ink] {
+  color: var(--red);
+  text-shadow: 0.023em 0.016em 0 rgb(17 17 19 / 0.22);
 }
-.rs-rule {
-  fill: none;
-  stroke: var(--form);
+.lp-title {
+  margin-top: 16px;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  text-shadow: 0.042em 0.028em 0 color-mix(in srgb, var(--red) 35%, transparent);
 }
-.rs-dots {
-  fill: none;
-  stroke: var(--form);
-  stroke-width: 0.3;
-  stroke-dasharray: 0.6 0.7;
+.lp-statement {
+  font-size: clamp(56px, 8.4vw, 120px);
+  line-height: 0.88;
 }
-.rs-hatch {
-  stroke: var(--form-hatch);
-  stroke-width: 0.3;
-}
-.rs-title {
-  fill: var(--form);
-  font-family: var(--f-text);
-  font-weight: 780;
-  font-stretch: 125%;
-  letter-spacing: 0.9px;
-}
-.rs-label {
-  fill: var(--form);
-  font-family: var(--f-text);
-  font-weight: 500;
-}
-.rs-mark {
-  fill: none;
-  stroke: var(--form);
-  stroke-width: 0.28;
-}
-.rs-mark--ink {
-  stroke: var(--sheet-ink);
-}
-.rs-data text {
-  fill: var(--sheet-ink);
-  font-family: var(--f-mono);
-  font-weight: 500;
-}
-.rs-fields rect {
-  fill: color-mix(in srgb, var(--stamp) 6%, transparent);
-  stroke: var(--stamp);
-  stroke-width: 0.35;
-  stroke-dasharray: 1.4 0.9;
-}
-.rs-fields text {
-  fill: var(--stamp);
-  font-family: var(--f-mono);
-}
-.rs-stamp {
-  position: absolute;
-  left: 58%;
-  top: 72%;
-  width: 27%;
-  height: auto;
-  rotate: -3deg;
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-
-/* Ink layers: hidden and off register unless the current row says otherwise. */
-.rs-data {
-  opacity: 0;
-  transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
-}
-.lp-run[data-row='0'] .rs-data[data-row='0'],
-.lp-run[data-row='1'] .rs-data[data-row='1'],
-.lp-run[data-row='2'] .rs-data[data-row='2'] {
-  --current: 1;
-}
-.lp-run[data-phase='print'] .rs-data {
-  opacity: var(--current, 0);
-  transition: opacity 0.25s linear;
-}
-.lp-run[data-phase='locked'] .rs-data,
-.lp-run[data-phase='stamped'] .rs-data {
-  opacity: var(--current, 0);
-  transform: none;
-  transition:
-    opacity 0.25s linear,
-    transform 0.9s var(--register);
-}
-.lp-run[data-phase='clear'] .rs-data {
-  transform: none;
-  transition: opacity 0.3s linear;
-}
-.lp-run .rs-stamp {
-  opacity: 0;
-  scale: 1.35;
-  transition:
-    opacity 0.3s linear,
-    scale 0s 0.3s;
-}
-.lp-run[data-phase='stamped'] .rs-stamp {
-  opacity: 1;
-  scale: 1;
-  transition:
-    opacity 0.1s linear,
-    scale 0.34s var(--thunk);
-}
-/* The first row prints in CSS from the first paint, so it needs no script. */
-.lp-run[data-intro] .rs-data[data-row='0'] {
-  animation: rs-intro 1.35s 0.35s both;
-}
-.lp-run[data-intro] .rs-stamp {
-  animation: rs-stamp 0.34s var(--thunk) 1.75s both;
-}
-@keyframes rs-intro {
-  from {
-    opacity: 0;
-    transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
-    animation-timing-function: linear;
-  }
-  22% {
-    opacity: 1;
-    transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
-    animation-timing-function: var(--register);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes rs-stamp {
-  from {
-    opacity: 0;
-    scale: 1.35;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-.lp-readout {
+.lp-section-head {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+.lp-section-head > p {
+  max-width: 440px;
+  color: var(--stone);
+}
+.lp-section-index {
+  color: var(--stone);
+}
+.lp-section-index::after {
+  content: '';
+  width: min(240px, 30vw);
+  height: 4px;
+  background: radial-gradient(circle, var(--ink) 1.6px, transparent 2px) 0 0 / 6px 4px repeat-x;
+}
+
+/* ---------- Icons: Phosphor duotone as two plates ---------- */
+
+.lp-ink {
+  flex: none;
+  overflow: visible;
+  color: var(--line-plate);
+}
+.lp-ink > path[opacity] {
+  opacity: 1;
+  fill: var(--fill-plate);
+  transform: translate(18px, 14px);
+  transition: transform 220ms steps(3);
+}
+:is(a, button, li, .lp-specs > div, .lp-privacy-facts > div):hover > .lp-ink > path[opacity],
+:is(li, .lp-cell):hover :is(h3, .lp-step-icon) > .lp-ink > path[opacity],
+.lp-specs > div:hover .lp-ink > path[opacity] {
+  transform: none;
+}
+
+/* ---------- Controls ---------- */
+
+.lp-button {
+  --cut: 12px;
+  display: inline-flex;
   align-items: center;
-  gap: 8px 20px;
-  margin-top: 18px;
-  color: var(--muted);
-  font-family: var(--f-mono);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 22px;
+  background: var(--red);
+  color: #ffffff;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease);
 }
-.lp-readout-offset {
+.lp-button > svg {
+  transition: transform 300ms var(--ease);
+}
+.lp-button:hover {
+  background: var(--ink);
+}
+.lp-button:hover > svg {
+  transform: translateX(6px);
+}
+.lp-button[data-variant='outline'] {
+  border: 1px solid var(--ink);
+  background: var(--panel);
   color: var(--ink);
-  transition: color 0.3s linear;
+  clip-path: none;
 }
-.lp-run:is([data-phase='feed'], [data-phase='print']) .lp-readout-offset {
-  color: var(--stamp-ui);
+.lp-button[data-variant='sheet'] {
+  background: #ffffff;
+  color: var(--red);
+  clip-path: none;
 }
-.lp-pause {
+.lp-button[data-variant='outline']:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+.lp-button[data-variant='sheet']:hover {
+  background: var(--signal);
+  color: var(--ink);
+}
+/* A clipped button cannot show an outline outside its shape, so the ring is drawn inside. */
+.lp-button:not([data-variant]):focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -6px;
+}
+.lp-flood {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
-  margin-left: auto;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+  min-height: 40px;
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 300ms var(--ease);
 }
-.lp-pause[hidden] {
-  display: none;
-}
-.lp-pause-icon {
-  width: 9px;
-  height: 10px;
-  border-inline: 3px solid currentColor;
-}
-.lp-pause-icon[data-paused] {
-  width: 0;
-  height: 0;
-  border-width: 5px 0 5px 9px;
-  border-style: solid;
-  border-color: transparent transparent transparent currentColor;
-}
-@media (hover: hover) {
-  .lp-pause:hover {
-    border-color: var(--ink);
-  }
-}
-
-/* Ruler: 0 to 210 mm, the width of the receipt. */
-.lp-ruler-scale {
-  position: relative;
-  height: 40px;
-  border-top: 1px solid var(--line-strong);
-  background-image:
-    linear-gradient(90deg, var(--muted) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line-strong) 1px, transparent 1px);
-  background-size:
-    calc(100% / 21) 12px,
-    calc(100% / 210) 6px;
-  background-repeat: repeat-x;
-  color: var(--muted);
-  font-family: var(--f-mono);
-  font-size: 11px;
-  line-height: 1;
-}
-.lp-ruler-scale > span {
+.lp-flood::before {
+  content: '';
   position: absolute;
-  top: 18px;
-  translate: -50% 0;
+  inset: 0;
+  z-index: -1;
+  background: var(--flood, var(--ink));
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 300ms var(--ease);
 }
-.lp-ruler-scale > span:first-child {
-  translate: 0 0;
+.lp-flood:is(:hover, :focus-visible) {
+  color: var(--flooded, var(--print));
 }
-.lp-ruler-scale > span:nth-last-child(2) {
-  translate: -100% 0;
-}
-.lp-ruler-mark {
-  position: absolute;
-  top: -1px;
-  left: var(--x, 0);
-  height: 22px;
-  border-left: 1.5px solid var(--stamp-ui);
-  padding: 9px 0 0 6px;
-  color: var(--stamp-ui);
-  font-weight: 500;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.2s linear;
-}
-.lp-ruler-scale[data-active] .lp-ruler-mark {
-  opacity: 1;
-}
-.lp-ruler-mark > span {
-  display: inline-block;
-  min-width: 3.4ch;
-  padding-inline: 3px;
-  background: var(--ground);
-}
-
-/* Sections */
-.lp-section {
-  padding-top: clamp(88px, 11vw, 168px);
-  scroll-margin-top: calc(var(--header) - 40px);
-}
-
-/* How it works: the receipt stays while the steps scroll past it. */
-.lp-how-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  margin-top: clamp(40px, 5vw, 72px);
-}
-.lp-steps {
-  grid-column: 1 / span 5;
-  counter-reset: step;
-}
-.lp-steps li {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  align-content: center;
-  min-height: 50vh;
-  border-top: 1px solid var(--line);
-}
-.lp-steps li:first-child {
-  min-height: 36vh;
-  align-content: start;
-  padding-top: 28px;
-}
-.lp-step-number {
-  grid-row: span 2;
-  color: var(--muted);
-  font-family: var(--f-mono);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 2;
-  transition: color 0.3s linear;
-}
-.lp-steps li[data-current] .lp-step-number {
-  color: var(--stamp-ui);
-}
-.lp-steps h3 {
-  margin-bottom: 10px;
-  font-size: var(--t-l);
-  font-weight: 700;
-  font-stretch: 87.5%;
-  line-height: 1.1;
-  letter-spacing: -0.005em;
-}
-.lp-steps p {
-  max-width: 30em;
-  color: var(--muted);
-}
-.lp-stage {
-  grid-column: 7 / -1;
-  grid-row: 1;
-  align-self: start;
-  position: sticky;
-  top: calc(var(--header) + 40px);
-  margin: 0;
-}
-.lp-stage .rs-stamp {
-  display: none;
-}
-.lp-stage .rs-fields {
-  opacity: 0;
-  transition: opacity 0.35s linear;
-}
-.lp-stage[data-state='fields'] .rs-fields {
-  opacity: 1;
-}
-.lp-stage[data-state='print'] .rs-data {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.3s linear,
-    transform 0.9s var(--register) 0.1s;
-}
-.lp-stage .rs-data {
-  transition: opacity 0.25s linear;
-}
-.lp-stage-tags {
-  display: grid;
-  margin-top: 16px;
-  font-family: var(--f-mono);
-  font-size: 13px;
+.lp-flood:is(:hover, :focus-visible)::before {
+  transform: scaleX(1);
 }
 .lp-tag {
-  grid-area: 1 / 1;
-  justify-self: start;
-  padding: 6px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--ink);
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lp-tag[data-tone='primary'] {
+  background: var(--red);
+  color: #ffffff;
+}
+.lp-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--ink);
+  color: var(--signal);
+}
+.lp-stamp {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 3px solid var(--ink);
+  background: rgb(255 255 255 / 0.55);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  translate: 0 4px;
-  transition:
-    opacity 0.25s linear,
-    translate 0.4s var(--register);
-}
-.lp-tag[data-for='fields'] {
-  border-color: var(--stamp-ui);
-  color: var(--stamp-ui);
-}
-.lp-stage[data-state='form'] .lp-tag[data-for='form'],
-.lp-stage[data-state='fields'] .lp-tag[data-for='fields'],
-.lp-stage[data-state='print'] .lp-tag[data-for='print'] {
-  opacity: 1;
-  translate: 0 0;
+  font-family: var(--font-loud);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+  transform: rotate(-12deg);
 }
 
-/* The editor, as it is. */
-.lp-editor {
+/* ---------- Header ---------- */
+
+.lp-skip {
+  position: absolute;
+  z-index: 10;
+  inset: 0 auto auto 0;
+  padding: 16px 20px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+  transform: translateY(-110%);
+}
+.lp-skip:focus {
+  transform: none;
+}
+.lp-nav {
+  position: relative;
+  z-index: 5;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  align-items: end;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 18px max(var(--gutter), calc(50% - 720px + var(--gutter)));
+  border-bottom: 1px dashed var(--fold);
 }
-.lp-screen {
-  grid-column: 1 / span 8;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
-  box-shadow: var(--sheet-shadow);
+.lp-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.4;
+  text-decoration: none;
 }
-.lp-screen img {
+.lp-mark {
+  width: 36px;
+  height: 36px;
+}
+.lp-mark rect {
+  fill: var(--ink);
+}
+.lp-mark path {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.lp-mark circle {
+  fill: var(--red);
+  transition: transform 220ms steps(3);
+}
+.lp-lockup:hover .lp-mark circle {
+  transform: translate(-9px, -8px);
+}
+.lp-nav-links {
+  display: flex;
+  gap: 4px;
+}
+.lp-nav-right {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 12px;
+}
+.lp-menu {
+  display: none;
+}
+
+/* ---------- Hero ---------- */
+
+.lp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 56px;
+  padding-block: 40px 88px;
+}
+.lp-hero-copy {
+  container-type: inline-size;
+}
+.lp-hero-copy > * + * {
+  margin-top: 24px;
+}
+.lp-hero-copy .lp-lede {
+  max-width: 34em;
+}
+.lp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lp-facts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp-try {
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  box-shadow: 6px 5px 0 var(--red);
+}
+.lp-try-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-bottom: 2px solid var(--ink);
+}
+.lp-try-head .lp-label {
+  font-weight: 700;
+}
+.lp-try-stage {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+.lp-tools {
+  display: flex;
+  flex-direction: column;
+  border-right: 2px solid var(--ink);
+}
+.lp-tools button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.lp-tools button + button {
+  border-top: 1px solid var(--ink);
+}
+/* Off prints the line only; on adds the red plate and an ink bar. */
+.lp-tools button[aria-pressed='false'] {
+  --fill-plate: transparent;
+  color: var(--stone);
+}
+.lp-tools button[aria-pressed='true'] {
+  background: var(--print);
+  box-shadow: inset 5px 0 0 var(--ink);
+}
+.lp-tools button:hover {
+  background: var(--ink);
+  color: #ffffff;
+  --line-plate: #ffffff;
+}
+.lp-tools button:focus-visible,
+.lp-stepper button:focus-visible {
+  outline-offset: -4px;
+}
+.lp-tools button:hover:focus-visible {
+  outline-color: var(--signal);
+}
+.lp-try-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  gap: 12px;
+  padding: 16px;
+  border-top: 2px solid var(--ink);
+}
+.lp-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.lp-field-label {
+  align-self: flex-start;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.lp-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--print);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.lp-input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  background: #ffffff;
+}
+.lp-stepper {
+  display: flex;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+}
+.lp-stepper button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lp-stepper button:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+.lp-stepper button[aria-disabled='true'] {
+  background: transparent;
+  color: var(--fold);
+  cursor: not-allowed;
+}
+.lp-stepper span {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 64px;
+  border-inline: 1px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+/* ---------- The receipt: red form, black data ---------- */
+
+.rc {
   display: block;
   width: 100%;
   height: auto;
+  background: #ffffff;
 }
-.lp-editor-copy {
-  grid-column: 9 / -1;
+.rc-rules,
+.rc-marks {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 0.3;
 }
-.lp-editor-copy .lp-heading {
-  margin-bottom: 18px;
+.rc-dotted {
+  stroke-width: 0.45;
+  stroke-dasharray: 0.45 1.1;
+  stroke-linecap: round;
 }
-.lp-editor-copy > p {
-  margin-bottom: 28px;
-  color: var(--muted);
+.rc-dot {
+  fill: var(--red);
+  fill-opacity: 0.45;
 }
-.lp-editor-copy li {
-  position: relative;
-  padding: 14px 0 14px 28px;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
+.rc-title,
+.rc-labels {
+  fill: var(--red);
 }
-.lp-editor-copy li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 19px;
-  width: 12px;
-  height: 12px;
-  background:
-    linear-gradient(var(--stamp-ui), var(--stamp-ui)) center / 100% 1.5px no-repeat,
-    linear-gradient(var(--stamp-ui), var(--stamp-ui)) center / 1.5px 100% no-repeat;
+.rc-title {
+  font: 800 20px var(--font-loud);
+  letter-spacing: 0.3px;
+}
+.rc-labels {
+  font: 500 3.5px var(--font-mono);
+}
+.rc-fields rect {
+  fill: var(--signal);
+  fill-opacity: 0.35;
+  stroke: var(--ink);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.6 1;
+}
+.rc-fields text,
+.rc-data {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.rc-data {
+  transform: translate(var(--dx), var(--dy));
+  transition: transform 160ms steps(3);
+}
+.rc-data .rc-marks {
+  stroke: var(--ink);
+  stroke-width: 0.35;
+}
+.rc-tick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.1;
+}
+/* On load the black plate prints off register, then steps into place. */
+.lp-try .rc-data > g {
+  animation: lp-register 900ms 250ms steps(5) backwards;
+}
+@keyframes lp-register {
+  from {
+    transform: translate(5px, -3.5px);
+  }
 }
 
-/* Features as a form: a label column and a filled-in column, ruled like the receipt. */
-.lp-features .lp-heading {
-  margin-bottom: clamp(40px, 5vw, 64px);
-}
-.lp-ledger {
-  border-bottom: 1px solid var(--line);
-}
-.lp-ledger li {
+/* ---------- Steps ---------- */
+
+.lp-steps {
   display: grid;
-  grid-template-columns: 56px minmax(0, 4fr) minmax(0, 7fr);
-  column-gap: var(--gutter);
-  align-items: center;
-  padding-block: 18px;
-  border-top: 1px solid var(--line);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 48px;
 }
-.lp-chip {
+.lp-step-figure {
+  position: relative;
+  border: 2px solid var(--ink);
+}
+.lp-step-text {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 20px;
+}
+.lp-step-icon {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--line);
+  align-self: start;
+  width: 88px;
+  height: 88px;
+  margin-top: -2px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
 }
-.lp-chip img {
-  width: 38px;
-  height: 38px;
+.lp-step-figure .lp-stamp {
+  position: absolute;
+  right: 7%;
+  bottom: 9%;
+  font-size: clamp(24px, 2.4vw, 34px);
 }
-.lp-ledger h3 {
+.lp-steps h3 {
+  margin-top: 22px;
+  font-size: 38px;
+}
+.lp-steps p {
+  grid-column: 2;
+  margin-top: 12px;
+}
+
+/* ---------- Ink blocks ---------- */
+
+.lp-block {
+  position: relative;
+  color: #ffffff;
+  background-color: var(--red);
+  background-image: radial-gradient(rgb(0 0 0 / 0.16) 30%, transparent 34%);
+  background-size: 7px 7px;
+  --focus: #ffffff;
+  --flood: #ffffff;
+  --flooded: var(--ink);
+}
+.lp-block[data-ink='ink'] {
+  background-color: var(--ink);
+  background-image: none;
+  --focus: var(--signal);
+  --line-plate: #ffffff;
+}
+
+.lp-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 960px) minmax(0, 1fr);
+  gap: 48px 56px;
+  padding-block: 88px 104px;
+}
+.lp-editor-head {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: baseline;
-  gap: 14px;
-  font-size: var(--t-m);
-  font-weight: 650;
-  line-height: 1.25;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
 }
-.lp-ledger h3::after {
-  content: '';
-  flex: 1;
-  min-width: 24px;
-  border-bottom: 2px dotted var(--line-strong);
-  translate: 0 -0.2em;
+.lp-editor-head .lp-statement {
+  margin-top: 24px;
+  text-shadow: 3px 2px 0 rgb(17 17 19 / 0.35);
 }
-.lp-ledger p {
-  color: var(--muted);
+.lp-editor-head .lp-lede {
+  max-width: 22em;
+}
+.lp-shot {
+  position: relative;
+  align-self: start;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  box-shadow: 8px 7px 0 var(--ink);
+}
+.lp-shot-crop {
+  overflow: hidden;
+}
+.lp-shot img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.lp-shot .lp-chip {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+.lp-notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+.lp-notes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+}
+.lp-notes .lp-chip {
+  grid-row: span 2;
+}
+.lp-notes h3 {
+  align-self: center;
+  min-height: 44px;
+  align-content: center;
+  font-size: 30px;
+}
+.lp-notes p {
+  grid-column: 2;
+}
+
+/* ---------- Features: a sheet of real samples ---------- */
+
+.lp-sheet {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 48px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  box-shadow: 6px 5px 0 var(--red);
+}
+.lp-cell {
+  display: flex;
+  flex-direction: column;
+  grid-column: span 4;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 28px;
+  background: var(--panel);
+}
+.lp-cell[data-area='boxes'] {
+  grid-column: span 7;
+}
+.lp-cell[data-area='qr'] {
+  grid-column: span 5;
+  flex-direction: row;
+  align-items: center;
+}
+.lp-cell h3 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 34px;
+}
+.lp-cell-text > p {
+  margin-top: 14px;
+  max-width: 34em;
+}
+.lp-boxes {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  border: 2px solid var(--red);
+  container-type: inline-size;
+}
+.lp-boxes span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  font: 700 clamp(12px, 3.6cqi, 26px) / 1 var(--font-mono);
+}
+.lp-boxes span + span {
+  border-left: 1px solid var(--red);
+}
+.lp-qr {
+  flex: none;
+  width: min(44%, 208px);
+  border: 2px solid var(--red);
+}
+.lp-shrink {
+  display: grid;
+  gap: 10px;
+  container-type: inline-size;
+}
+.lp-shrink p {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding-inline: 12px;
+  border: 2px solid var(--red);
+  /* The editor's "shrink to fit": mono type advances 0.6 em per character. */
+  font: 700 min(20px, calc((100cqi - 32px) / (var(--chars) * 0.6))) / 1 var(--font-mono);
+  white-space: nowrap;
+}
+.lp-barcode {
+  display: grid;
+  gap: 8px;
+  padding: 16px 12px 12px;
+  border: 2px solid var(--red);
+  font: 700 16px/1 var(--font-mono);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.lp-barcode svg {
+  width: 100%;
+  height: 84px;
+}
+.lp-marks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.lp-marks span {
+  display: grid;
+  place-items: center;
+  height: 68px;
+  border: 2px solid var(--red);
 }
 
 .lp-specs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  margin-top: clamp(48px, 6vw, 88px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 72px;
+  margin-top: 64px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
 }
 .lp-specs > div {
-  position: relative;
   display: flex;
-  flex-direction: column-reverse;
-  gap: 6px;
-  padding-top: 18px;
-  border-top: 1.5px solid var(--ink);
-}
-.lp-specs > div::before,
-.lp-specs > div::after {
-  content: '';
-  position: absolute;
-  top: -6.5px;
-  height: 12px;
-  border-left: 1.5px solid var(--ink);
-}
-.lp-specs > div::before {
-  left: 0;
-}
-.lp-specs > div::after {
-  right: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
 }
 .lp-specs dt {
-  color: var(--muted);
-  font-size: 15px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  color: var(--stone);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lp-specs dt::after {
+  content: '';
+  flex: 1;
+  min-width: 16px;
+  border-bottom: 1px dotted var(--leader);
 }
 .lp-specs dd {
-  font-family: var(--f-mono);
-  font-size: clamp(2rem, 1.2rem + 2.6vw, 3.75rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.lp-specs small {
-  margin-left: 0.4em;
-  color: var(--muted);
-  font-family: var(--f-text);
-  font-size: 0.32em;
-  font-weight: 500;
-  letter-spacing: 0;
+  max-width: 26em;
+  font-weight: 700;
+  text-align: right;
 }
 
-/* Privacy: the counter where the forms are printed, behind a dark scrim. */
+/* ---------- Privacy ---------- */
+
 .lp-privacy {
-  position: relative;
+  padding-block: 88px 96px;
+}
+.lp-privacy > .lp-label {
+  color: var(--signal);
+}
+.lp-privacy-head {
   display: grid;
-  min-height: clamp(560px, 86vh, 860px);
-  margin-top: clamp(96px, 12vw, 176px);
-  overflow: hidden;
-  background: #0b0d0e;
-  color: #eef0ec;
-  scroll-margin-top: var(--header);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: end;
+  gap: 32px 56px;
+  margin-top: 24px;
 }
-.lp-privacy-photo,
-.lp-privacy-photo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.lp-privacy-photo img {
-  object-fit: cover;
-  object-position: 62% 50%;
-}
-.lp-privacy::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgb(8 10 11 / 0.92) 0%, rgb(8 10 11 / 0.8) 42%, rgb(8 10 11 / 0.15) 76%),
-    linear-gradient(0deg, rgb(8 10 11 / 0.75), transparent 55%);
-}
-.lp-privacy-inner {
-  position: relative;
-  z-index: 1;
-  align-self: end;
-  padding-block: clamp(56px, 8vw, 112px);
-}
-.lp-privacy .lp-heading {
-  max-width: 12em;
-  margin-bottom: 22px;
-}
-.lp-privacy-body {
-  max-width: 30em;
-  margin-bottom: 36px;
-  color: #c4c9ce;
-  font-size: var(--t-m);
-}
-.lp-privacy ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gutter);
-  max-width: 62rem;
-}
-.lp-privacy li {
-  padding-top: 14px;
-  border-top: 1px solid rgb(238 240 236 / 0.3);
-  color: #c4c9ce;
-  font-size: 15px;
-}
-.lp-privacy b {
+.lp-privacy-head .lp-statement > span {
   display: block;
-  margin-bottom: 4px;
-  color: #eef0ec;
-  font-weight: 650;
-}
-
-/* Closing call to action on its own sheet, with crop marks at the corners. */
-.lp-cta {
-  padding-block: clamp(96px, 12vw, 176px) clamp(64px, 8vw, 112px);
-}
-.lp-cta-sheet {
-  --ink: #121417;
-  --ground: #f1f2ee;
-  --muted: #565c63;
-  --stamp-ui: #b5126f;
-  position: relative;
-  padding: clamp(40px, 6vw, 88px);
-  background: var(--paper);
+  /* The fill covers the inner half of the stroke, and with it the seams of a variable font. */
   color: var(--ink);
-  box-shadow: var(--sheet-shadow);
+  -webkit-text-stroke: 4px #ffffff;
+  paint-order: stroke fill;
 }
-.lp-crop,
-.lp-crop::before,
-.lp-crop::after,
-.lp-cta-sheet::before,
-.lp-cta-sheet::after {
-  pointer-events: none;
+.lp-privacy-head .lp-button {
+  margin-top: 28px;
 }
-/* Crop marks: short hairlines just outside each corner of the sheet. */
-.lp-cta-sheet::before,
-.lp-cta-sheet::after,
-.lp-crop::before,
-.lp-crop::after {
-  content: '';
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  border: 0 solid var(--line-strong);
+.lp-privacy-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 32px;
+  margin-top: 72px;
+  padding-top: 40px;
+  border-top: 1px dashed var(--stone);
 }
-.lp-cta-sheet::before {
-  left: -34px;
-  top: -34px;
-  border-width: 0 1px 1px 0;
+.lp-privacy-facts dt {
+  margin-top: 24px;
+  color: var(--ash);
 }
-.lp-cta-sheet::after {
-  right: -34px;
-  top: -34px;
-  border-width: 0 0 1px 1px;
-}
-.lp-crop::before {
-  left: -34px;
-  bottom: -34px;
-  border-width: 1px 1px 0 0;
-}
-.lp-crop::after {
-  right: -34px;
-  bottom: -34px;
-  border-width: 1px 0 0 1px;
-}
-@media (prefers-color-scheme: dark) {
-  .lp-cta-sheet::before,
-  .lp-cta-sheet::after,
-  .lp-crop::before,
-  .lp-crop::after {
-    border-color: rgb(233 235 231 / 0.34);
-  }
-}
-.lp-display--cta {
-  max-width: 11em;
-  margin-bottom: 24px;
-  font-size: clamp(2.75rem, 1rem + 5vw, 6rem);
-}
-.lp-cta-sheet p {
-  max-width: 30em;
-  margin-bottom: 32px;
-  color: var(--muted);
-  font-size: var(--t-m);
+.lp-privacy-facts dd {
+  margin-top: 8px;
+  font-size: clamp(34px, 3.4vw, 48px);
 }
 
-/* Footer: the name set as large as the page allows. */
+/* ---------- Footer ---------- */
+
 .lp-footer {
-  padding-bottom: 40px;
-  container-type: inline-size;
-  color: var(--muted);
-  font-size: 14px;
-}
-.lp-wordmark {
-  margin-bottom: 28px;
-  color: var(--ink);
   overflow: hidden;
-  font-size: 17.1cqi;
-  font-weight: 800;
-  font-stretch: 125%;
-  line-height: 0.86;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  margin-left: -0.05em;
+  border-top: 2px solid var(--ink);
+}
+.lp-footer .lp-wrap {
+  container-type: inline-size;
 }
 .lp-footer-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 28px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.lp-footer .lp-brand {
-  color: var(--ink);
-}
-.lp-footer .lp-logo-mark {
-  width: 22px;
-  height: 22px;
+  justify-content: space-between;
+  gap: 8px 32px;
+  padding-block: 20px;
 }
 .lp-footer nav {
   display: flex;
-  gap: 24px;
-  margin-left: auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-inline: -8px;
 }
-.lp-footer nav a {
-  display: inline-block;
-  padding-block: 4px;
-  text-underline-offset: 0.25em;
-}
-@media (hover: hover) {
-  .lp-footer nav a:hover {
-    color: var(--ink);
-  }
+.lp-wordmark {
+  padding-block: 32px 16px;
+  border-top: 1px solid rgb(255 255 255 / 0.5);
+  font-family: var(--font-display);
+  font-size: 19.4cqi;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  text-indent: -0.075em;
+  white-space: nowrap;
 }
 .lp-credits {
-  margin-top: 14px;
-  font-size: 13px;
+  padding-block: 20px 28px;
+  font-size: 14px;
 }
 
-/* Responsive */
-@media (max-width: 1100px) {
-  .lp-hero-copy {
-    grid-column: 1 / -1;
-    max-width: 44rem;
+/* ---------- 404 ---------- */
+
+.lp-404 {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 56px;
+  min-height: 100vh;
+  padding-block: 48px;
+}
+.lp-404-code {
+  font-family: var(--font-loud);
+  font-size: clamp(120px, 24vw, 340px);
+  font-weight: 800;
+  line-height: 0.8;
+  text-shadow: 0.03em 0.024em 0 var(--red);
+}
+.lp-404 h1 {
+  margin-top: 40px;
+  font-size: clamp(40px, 5vw, 64px);
+}
+.lp-404 .lp-lede {
+  margin-top: 16px;
+}
+.lp-404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 28px;
+}
+.lp-404-printer {
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1199px) {
+  .lp-editor {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .lp-run {
-    grid-column: 1 / -1;
-    margin-top: clamp(40px, 6vw, 64px);
-  }
-  .lp-hero {
-    min-height: 0;
-  }
-  .lp-screen,
-  .lp-editor-copy {
-    grid-column: 1 / -1;
-  }
-  .lp-editor-copy {
+  .lp-notes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    margin-top: 40px;
-  }
-  .lp-editor-copy ul {
-    grid-row: span 2;
-  }
-  .lp-privacy ul {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 30rem;
-    gap: 16px;
+    gap: 32px 40px;
   }
 }
-@media (max-width: 900px) {
-  .lp-how-grid {
+@media (max-width: 1099px) {
+  .lp-hero {
     grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
   }
-  .lp-stage {
-    grid-column: 1;
-    grid-row: 1;
-    z-index: 2;
-    top: var(--header);
-    margin-inline: calc(-1 * var(--gutter));
-    padding: 10px var(--gutter);
-    background: var(--ground);
-    box-shadow: 0 1px 0 var(--line);
+  .lp-cell[data-area] {
+    grid-column: span 6;
   }
-  .lp-stage .rs {
-    width: min(100%, 30rem, 27svh * 210 / 148);
-  }
-  .lp-stage-tags {
-    margin-top: 8px;
-    font-size: 12px;
-  }
-  .lp-tag {
-    padding: 4px 8px;
-  }
-  .lp-steps {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .lp-steps li,
-  .lp-steps li:first-child {
-    min-height: 40vh;
-    align-content: center;
-    padding-top: 0;
-    border-top: 0;
-  }
-  .lp-steps li:first-child {
-    min-height: 26vh;
+  .lp-cell[data-area='boxes'] {
+    grid-column: 1 / -1;
   }
   .lp-specs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 36px;
+    column-gap: 40px;
   }
 }
-@media (max-width: 720px) {
-  .landing {
-    --header: 92px;
-  }
-  .lp-nav {
-    flex-wrap: wrap;
-    align-content: center;
-    gap: 2px 16px;
-  }
-  .lp-nav nav {
-    order: 3;
-    width: 100%;
-    margin-left: 0;
-    gap: 22px;
-    font-size: 14px;
-  }
-  .lp-language {
-    margin-left: auto;
-  }
-  .lp-editor-copy {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lp-ledger li {
-    grid-template-columns: 48px minmax(0, 1fr);
-    row-gap: 6px;
-    align-items: start;
-  }
-  .lp-chip {
-    grid-row: span 2;
-    width: 48px;
-    height: 48px;
-  }
-  .lp-chip img {
-    width: 32px;
-    height: 32px;
-  }
-  .lp-ruler-scale > span:not(:nth-child(3n + 1)) {
-    display: none;
-  }
-  .lp-privacy {
-    display: block;
-    min-height: 0;
-  }
-  .lp-privacy-photo,
-  .lp-privacy-photo img {
-    position: static;
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-  .lp-privacy::after {
-    inset: 0 0 auto;
-    aspect-ratio: 4 / 3;
-    background: linear-gradient(0deg, #0b0d0e, transparent 45%);
-  }
-  .lp-privacy-inner {
-    padding-block: 8px 64px;
-  }
-  .lp-cta-sheet::before,
-  .lp-cta-sheet::after,
-  .lp-crop::before,
-  .lp-crop::after {
-    width: 14px;
-    height: 14px;
-  }
-  .lp-cta-sheet::before,
-  .lp-crop::before {
-    left: -18px;
-  }
-  .lp-cta-sheet::after,
-  .lp-crop::after {
-    right: -18px;
-  }
-  .lp-cta-sheet::before,
-  .lp-cta-sheet::after {
-    top: -18px;
-  }
-  .lp-crop::before,
-  .lp-crop::after {
-    bottom: -18px;
-  }
-  .lp-cta {
-    padding-inline: calc(var(--gutter) + 10px);
-  }
-  .lp-footer nav {
-    margin-left: 0;
-  }
-  .lp-readout {
-    font-size: 12px;
-    gap: 8px 14px;
-  }
-}
-/* Narrow phones: the logo alone identifies the brand. */
-@media (max-width: 480px) {
-  .lp-nav > .lp-brand span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+@media (max-width: 899px) {
+  .lp-nav-links a {
     white-space: nowrap;
   }
-  .lp-actions .lp-button {
-    flex: 1 1 auto;
-    justify-content: center;
+  .lp-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .lp-specs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-privacy-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-privacy-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-404 {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+  .lp-404-printer {
+    order: -1;
+    max-width: 220px;
+    margin-left: -14px;
+  }
+}
+/* Between phone and desktop each step is a row: the sheet, then what happens to it. */
+@media (min-width: 640px) and (max-width: 899px) {
+  .lp-steps > li {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-step-text {
+    align-content: start;
+  }
+  .landing .lp-step-icon {
+    margin: 0 0 0 -2px;
+  }
+}
+/* On a phone the hero already shows the whole receipt, so the steps show the part that changes. */
+@media (max-width: 639px) {
+  .lp-step-figure {
+    aspect-ratio: 210 / 97;
+    overflow: hidden;
+  }
+  .lp-steps > li:last-child svg.rc {
+    position: absolute;
+    bottom: 0;
+  }
+}
+/* The hero's own button is on the first screen, so the header can do without. */
+@media (max-width: 519px) {
+  .lp-nav .lp-button {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .landing {
+    --gutter: 20px;
+  }
+  .lp-section {
+    padding-block: 48px 56px;
+  }
+  .lp-section-head {
+    gap: 16px;
+  }
+  .lp-steps {
+    gap: 44px;
+    margin-top: 32px;
+  }
+  .lp-step-text {
+    gap: 0 14px;
+  }
+  .lp-step-icon {
+    width: 60px;
+    height: 60px;
+  }
+  .lp-step-icon > svg {
+    width: 36px;
+    height: 36px;
+  }
+  .lp-steps h3 {
+    margin-top: 16px;
+    font-size: 32px;
+  }
+  .lp-steps p {
+    grid-column: 1 / -1;
+  }
+  .lp-sheet {
+    margin-top: 32px;
+  }
+  .lp-kicker {
+    letter-spacing: 0.08em;
+  }
+  .lp-nav {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .lp-nav-links {
+    display: none;
+  }
+  .lp-nav-right {
+    gap: 4px;
+  }
+  .lp-nav .lp-button {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .lp-nav .lp-flood {
+    min-height: 44px;
+    letter-spacing: 0.08em;
+  }
+  .lp-menu {
+    display: block;
+  }
+  .lp-menu summary {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .lp-menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .lp-menu[open] .lp-menu-open,
+  .lp-menu:not([open]) .lp-menu-close {
+    display: none;
+  }
+  .lp-menu nav {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: grid;
+    border-block: 2px solid var(--ink);
+    background: var(--panel);
+  }
+  .lp-menu nav a {
+    padding: 14px var(--gutter);
+    font-family: var(--font-loud);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  .lp-menu nav a + a {
+    border-top: 1px dashed var(--fold);
+  }
+  .lp-menu nav a:is(:hover, :focus-visible) {
+    background: var(--ink);
+    color: #ffffff;
+    outline-offset: -4px;
+  }
+  .lp-hero {
+    gap: 36px;
+    padding-block: 24px 56px;
+  }
+  .lp-hero-copy > * + * {
+    margin-top: 18px;
+  }
+  .lp-facts {
+    gap: 12px 20px;
+    letter-spacing: 0.04em;
+  }
+  .lp-try-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-tools {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 2px solid var(--ink);
+  }
+  .lp-tools button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .lp-tools button + button {
+    border-top: 0;
+    border-left: 1px solid var(--ink);
+  }
+  .lp-tools button[aria-pressed='true'] {
+    box-shadow: inset 0 -5px 0 var(--ink);
+  }
+  .lp-tag {
+    padding-inline: 8px;
+    letter-spacing: 0.02em;
+  }
+  .lp-try-head .lp-label {
+    letter-spacing: 0.08em;
+  }
+  .lp-try-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-stepper span {
+    min-width: 0;
+  }
+  .lp-editor {
+    gap: 36px;
+    padding-block: 52px 56px;
+  }
+  /* The full screenshot is unreadable at this size: show the part with the form. */
+  .lp-shot-crop {
+    aspect-ratio: 1;
+  }
+  .lp-shot img {
+    width: 262%;
+    margin: -32% 0 0 -78%;
+  }
+  .lp-shot .lp-chip {
+    display: none;
+  }
+  .lp-notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .lp-cell[data-area] {
+    grid-column: 1 / -1;
+    gap: 18px;
+    padding: 20px;
+  }
+  .lp-cell[data-area='qr'] {
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .lp-cell h3 {
+    font-size: 30px;
+  }
+  .lp-marks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .lp-marks span {
+    height: 48px;
+  }
+  .lp-marks svg {
+    width: 24px;
+    height: 24px;
+  }
+  .lp-barcode svg {
+    height: 60px;
+  }
+  .lp-specs {
+    gap: 0;
+    margin-top: 40px;
+    font-size: 12px;
+  }
+  .lp-specs > div {
+    align-items: center;
+    min-height: 44px;
+    padding-block: 6px;
+  }
+  .lp-specs dt {
+    flex: none;
+    letter-spacing: 0.02em;
+  }
+  .lp-specs dt::after {
+    display: none;
+  }
+  .lp-specs dd {
+    flex: 1;
+    align-self: center;
+  }
+  .lp-privacy {
+    padding-block: 52px 56px;
+  }
+  .lp-privacy-facts {
+    margin-top: 40px;
   }
 }
 
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Icons roll into register as they scroll into view. */
+  @supports (animation-timeline: view()) {
+    .lp-ink > path[opacity] {
+      animation: lp-plate linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    @keyframes lp-plate {
+      from {
+        transform: translate(56px, 44px);
+      }
+    }
+  }
+  /* Switching language crossfades instead of flashing. */
+  @view-transition {
+    navigation: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing *,
-  .landing *::before,
-  .landing *::after {
+  .landing *::before {
     animation: none !important;
     transition: none !important;
   }
-}
-
-/* 404: the printer jammed. */
-.lp-404-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--gutter);
-  align-items: center;
-  min-height: 100vh;
-  max-width: calc(var(--max) + 2 * var(--gutter));
-  margin-inline: auto;
-  padding: var(--gutter);
-}
-.lp-404-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  box-shadow: var(--sheet-shadow);
-}
-.lp-404 .lp-display {
-  max-width: 9em;
-  margin-bottom: 20px;
-  font-size: var(--t-xl);
-}
-@media (max-width: 900px) {
-  .lp-404-inner {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-  }
-}
-
-/* Switching language: the header and the receipt stay put while the rest crossfades. */
-@view-transition {
-  navigation: auto;
-}
-.lp-run .rs {
-  view-transition-name: lp-receipt;
-}
-::view-transition-old(root) {
-  animation: 0.25s linear both lp-fade-out;
-}
-::view-transition-new(root) {
-  animation: 0.5s var(--register, ease) both lp-print-in;
-}
-@keyframes lp-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes lp-print-in {
-  from {
-    opacity: 0;
-    translate: 6px -4px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
-  }
-}
-
-.lp-404-code {
-  margin-bottom: 8px;
-  color: var(--stamp-ui);
-  font-family: var(--f-mono);
-  font-size: clamp(3.5rem, 2rem + 5vw, 7rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  text-shadow: 0.05em 0.04em 0 color-mix(in srgb, var(--form-ui) 45%, transparent);
-}
-.lp-404-photo {
-  position: relative;
-  display: block;
 }

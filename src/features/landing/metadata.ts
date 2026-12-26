@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { Locale } from '@/i18n/core';
 import { LANDING } from './content';
 
@@ -7,6 +7,9 @@ import { LANDING } from './content';
  * the canonical link and the sitemap need absolute URLs, so they are only emitted when it is set.
  */
 export const SITE_URL = process.env.SITE_URL?.replace(/\/+$/, '') || undefined;
+
+/** Browser chrome on phones takes the colour of the paper instead of the editor's blue. */
+export const landingViewport: Viewport = { themeColor: '#f7f6f2' };
 
 export const landingPath = (locale: Locale) => (locale === 'id' ? '/' : '/en/');
 
@@ -17,7 +20,7 @@ export function landingMetadata(locale: Locale): Metadata {
     url: `/assets/landing/og/og-${locale}.jpg`,
     width: 1200,
     height: 630,
-    alt: LANDING[locale].hero.figure,
+    alt: LANDING[locale].hero.title.join(' '),
   };
   return {
     title,
