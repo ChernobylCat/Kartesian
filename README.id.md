@@ -4,9 +4,9 @@
 
 **Editor cetak koordinat di browser.** Kartesian menempatkan teks, gambar, barcode, dan kode QR di atas formulir pracetak atau PDF dengan ketelitian 0,1 mm. Susun layout sekali, isi untuk banyak dokumen secara manual atau dari file CSV, lalu cetak langsung dari browser atau ekspor ke PDF. Tidak perlu server dan tidak perlu akun: semua data tersimpan di perangkat pengguna.
 
-![Kanvas editor Kartesian dengan formulir F4 dan penggaris milimeter](assets/landing/editor-light.jpg)
+![Editor Kartesian dengan kwitansi, penggaris milimeter, dan panel properti](assets/landing/editor-id-1440.webp)
 
-Antarmuka tersedia dalam Bahasa Indonesia dan English. Landing page ada di `/` (Indonesia) dan `/en/` (English), editor di `/editor/`.
+Antarmuka tersedia dalam English dan Bahasa Indonesia. Landing page ada di `/` (English) dan `/id/` (Indonesia), editor di `/editor/`.
 
 ## Daftar isi
 
@@ -42,7 +42,7 @@ Antarmuka tersedia dalam Bahasa Indonesia dan English. Landing page ada di `/` (
 - **Zoom pas, grid, dan satuan.** Pas lebar atau pas halaman, grid 1–10 mm dengan snap, serta penggaris dan posisi dalam milimeter, inci, atau poin.
 - **Cetak sebagian.** Cetak atau ekspor hanya dokumen tertentu, atau rentang halaman seperti `1-3, 5`.
 - **Beberapa workspace dan template.** Simpan workspace terpisah untuk formulir berbeda, berpindah di antaranya, dan simpan template untuk dipakai ulang.
-- **Dwibahasa.** Indonesia (default) dan English, dengan tombol ID/EN di editor.
+- **Dwibahasa.** English (default) dan Indonesia, dengan tombol ID/EN di editor.
 
 ## Cara kerja
 
@@ -52,7 +52,7 @@ Kartesian adalah aplikasi **local-first** yang di-build sebagai **static export 
 - Hanya satu tab yang boleh menulis ke workspace. Tab lain otomatis hanya-baca, supaya data tidak saling menimpa.
 - Deteksi field berjalan di browser (PDF.js). Service Python opsional (PyMuPDF/PaddleOCR) berjalan di `127.0.0.1`, bukan di cloud.
 
-Teknologi: Next.js 16 (App Router), React 19, TypeScript strict, Zustand, Zod, Tailwind CSS v4, PDF.js, pdf-lib, qrcode-generator, driver.js, Vitest, dan Playwright.
+Teknologi: Next.js 16 (App Router), React 19, TypeScript strict, Zustand, Zod, Tailwind CSS v4, PDF.js, pdf-lib, qrcode-generator, driver.js, Phosphor Icons, Vitest, dan Playwright.
 
 ## Mulai cepat
 
@@ -120,7 +120,7 @@ Semua script dijalankan dengan `pnpm run <nama>`. Untuk `dev`, `build`, `start`,
 
 **`dev`** menjalankan `node scripts/build/prepare-next.cjs && next dev --webpack`.
 
-`prepare-next.cjs` menyalin aset yang dibutuhkan aplikasi ke `public/`. Asetnya: ikon, formulir showcase, dan screenshot landing dari `assets/`, worker serta cmaps PDF.js, Ace Editor, font Plus Jakarta Sans, dan lisensinya dari `node_modules/`. Setelah itu Next berjalan dalam mode pengembangan di port 3000 dengan hot reload. Service worker sengaja tidak aktif di mode ini.
+`prepare-next.cjs` menyalin aset yang dibutuhkan aplikasi ke `public/`. Asetnya: ikon, formulir showcase, dan screenshot landing dari `assets/`, worker serta cmaps PDF.js, Ace Editor, font Plus Jakarta Sans, dan lisensinya (termasuk lisensi Phosphor Icons) dari `node_modules/`. Setelah itu Next berjalan dalam mode pengembangan di port 3000 dengan hot reload. Service worker sengaja tidak aktif di mode ini.
 
 **`build`** menjalankan `prepare-next.cjs`, lalu `next build --webpack`, lalu `scripts/build/build-offline.cjs`.
 
@@ -189,7 +189,7 @@ Server yang sama dipakai oleh test E2E dan container produksi.
 
 **`generate:showcase`** menjalankan `node scripts/tools/generate-showcase.cjs`, yang merender ulang formulir panduan showcase menjadi `assets/doc_1/showcase.pdf` dan `showcase-1.png`. Formulir ini muncul sebagai pilihan "Dokumen showcase" di editor.
 
-**`capture:landing`** menjalankan `node scripts/tools/capture-landing.cjs` setelah `build`. Script ini mengisi editor dengan data contoh, lalu mengambil screenshot terang dan gelap ke `assets/landing/`. Jalankan bila tampilan editor berubah, lalu `build` lagi.
+**`capture:landing`** menjalankan `node scripts/tools/capture-landing.cjs` setelah `build`. Script ini mencetak kwitansi contoh di landing page ke PDF, membukanya di editor dengan data contoh, lalu menulis screenshot dan gambar pratinjau tautan untuk kedua bahasa ke `assets/landing/`. Jalankan bila tampilan editor atau landing page berubah, lalu `build` lagi.
 
 ### Keamanan
 
@@ -311,7 +311,7 @@ Root-nya adalah array dokumen. Setiap dokumen punya nama dan halaman berurutan, 
 ```text
 Kartesian/
 ├── src/
-│   ├── app/                       Rute: landing (/ dan /en/), editor, manifest, halaman error
+│   ├── app/                       Rute: landing (/ dan /id/), editor, manifest, halaman error
 │   ├── domain/document/           Schema, codec JSON, command, geometri, ukuran kertas, history,
 │   │                              grafis, barcode dan QR, clipboard, satuan
 │   ├── domain/merge/              Parser CSV, format placeholder, gabung data
