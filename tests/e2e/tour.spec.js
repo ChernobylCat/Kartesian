@@ -132,9 +132,10 @@ test('keys and clicks during a tour leave the workspace untouched', async ({ pag
   await page.getByRole('button', { name: 'Mulai panduan' }).click();
   await expect(title(page)).toHaveText('Selamat datang di Kartesian');
   // Arrow keys step through the tour instead of nudging the selected element. A step
-  // takes keys once it is ready, which is when focus lands on its Next button.
+  // takes keys from the animation frame after focus lands on its Next button.
   const press = async (key, heading) => {
     await expect(popover(page).locator('.driver-popover-next-btn')).toBeFocused();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
     await page.keyboard.press(key);
     await expect(title(page)).toHaveText(heading);
   };
