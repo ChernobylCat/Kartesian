@@ -44,7 +44,7 @@ import {
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/core';
 import '@/styles/landing.css';
 
-const REPOSITORY = 'https://github.com/ChernobylCat/Kartesian';
+const REPOSITORY = 'https://github.com/Kookamori-Lab/Kartesian';
 const ASSETS = '/assets/landing';
 const LANDING_FONTS = [
   'big-shoulders-display-variable',
