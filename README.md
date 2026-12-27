@@ -65,7 +65,7 @@ Stack: Next.js 16 (App Router), React 19, strict TypeScript, Zustand, Zod, Tailw
 ### Install and develop
 
 ```bash
-git clone https://github.com/ChernobylCat/Kartesian.git
+git clone https://github.com/Kookamori-Lab/Kartesian.git
 cd Kartesian
 corepack enable
 pnpm install

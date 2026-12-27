@@ -65,7 +65,7 @@ Teknologi: Next.js 16 (App Router), React 19, TypeScript strict, Zustand, Zod, T
 ### Instalasi dan pengembangan
 
 ```bash
-git clone https://github.com/ChernobylCat/Kartesian.git
+git clone https://github.com/Kookamori-Lab/Kartesian.git
 cd Kartesian
 corepack enable
 pnpm install
